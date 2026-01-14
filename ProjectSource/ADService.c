@@ -24,14 +24,18 @@
 #include "ES_Configure.h"
 #include "ES_Framework.h"
 #include "ADService.h"
+#include "PIC32_AD_Lib.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 #define AD_TIMER_PERIOD 20    // [ms], AD timer period (20ms = 50Hz)
+#define POT_PIN ANSB2         // pot data pin
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
    relevant to the behavior of this service
 */
+uint32_t getStepInterval( void );
+
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
@@ -66,9 +70,12 @@ bool InitADService(uint8_t Priority)
    in here you write your initialization code
    *******************************************/
 
+  // AD Configure TODO: confirm this declaration is ok (a)
+  ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
+
   // Set pins to digital/analog
   ANSELBbits.ANSA0 = 0;     // RA0 to digital (stepper direction pin)
-  ANSELBbits.ANSB2 = 1;     // RB2 (AN4) to analog (pot data pin)
+  ANSELBbits.POT_PIN = 1;   // RB2 (AN4) to analog (pot data pin)
   ANSELBbits.ANSB8 = 0;     // RB8 to digital (stepper phase B)
   ANSELBbits.ANSB9 = 0;     // RB9 to digital (stepper phase B)
   ANSELBbits.ANSB10 = 0;    // RB10 to digital (stepper phase A)
@@ -76,7 +83,7 @@ bool InitADService(uint8_t Priority)
 
   // Set pins to input/output
   TRISBbits.TRISA0 = 1;     // RA0 to input (stepper direction)
-  TRISBbits.TRISB2 = 1;     // RB2 to input (pot data)
+  TRISBbits.POT_PIN = 1;    // RB2 to input (pot data)
   TRISBbits.TRISB8 = 0;     // RB8 to output (stepper phase B)
   TRISBbits.TRISB9 = 0;     // RB9 to output (stepper phase B)
   TRISBbits.TRISB10 = 0;    // RB10 to output (stepper phase A)
@@ -152,13 +159,18 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
 
   switch (ThisEvent.EventType) {
     case ES_TIMEOUT:
+    {
       // Check if AD Timer elapsed
-      if (Timer_IntervavlElapsed(AD_TIMER, ThisEvent)) {
+      if (Timer_IntervalElapsed(AD_TIMER, ThisEvent)) {
         // Read analog/digital signal
-        
+        // TODO: ADC_MultiRead
         // Scale signal to set time interval between steps
         currentStepInterval = 
       }
+    }
+
+    default:
+      ;
   }
 
   return ReturnEvent;
@@ -173,7 +185,7 @@ Name: getStepInterval()
 Function: Public function to share information with StepServiceX.
           Doesn't do anything this time, but lets you call getStepInterval
 */
-uint32_t getStepInterval() {
+uint32_t getStepInterval( void ) {
   return currentStepInverval;
 }
 
