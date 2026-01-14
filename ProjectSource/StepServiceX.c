@@ -34,35 +34,40 @@ DRIVETYPE:
 */
 #define DRIVETYPE 1     // Change based on comment above
 #define DIRECTION 0     // 0 = clockwise, 1 = counter-clockwise
+#define PH_A_PLUS TRISBbits.TRISB10   // Stepper Phase A+
+#define PH_A_MINUS TRISBbits.TRISB11  // Stepper Phase A-
+#define PH_B_PLUS TRISBbits.TRISB8    // Stepper Phase B+
+#define PH_B_MINUS TRISBbits.TRISB9   // Stepper Phase B-
 
-uint8_t const fullStepSequence[] {
-  1010,
-  1001,
-  0101,
-  0110
+
+uint8_t const fullStepSequence[4][4] {
+  {1, 0, 1, 0},
+  {1, 0, 0, 1},
+  {0, 1, 0, 1},
+  {0, 1, 1, 0}
 }
 
-uint8_t const halfStepSequence[] {
-  1010,
-  1000,
-  1001,
-  0001,
-  0101,
-  0100,
-  0110,
-  0010
+uint8_t const halfStepSequence[8][4] {
+  {1, 0, 1, 0},
+  {1, 0, 0 ,0},
+  {1, 0, 0, 1},
+  {0, 0, 0, 1},
+  {0, 1, 0, 1},
+  {0, 1, 0, 0},
+  {0, 1, 1, 0},
+  {0, 0, 1, 0}
 }
 
-uint8_t const waveStepSequence[] {
-  1000,
-  0001,
-  0100,
-  0010,
+uint8_t const waveStepSequence[4][4] {
+  {1, 0, 0, 0},
+  {0, 0, 0, 1},
+  {0, 1, 0, 0},
+  {0, 0, 1, 0},
 }
 
-uint8_t const microStepSequence[] {
-  // TODO
-}
+// uint8_t const microStepSequence[][4] {
+//   // TODO
+// }
 
 // what number step the motor is on
 static uint8_t stepIndex = 0;
@@ -73,6 +78,10 @@ static uint8_t stepIndex = 0;
    relevant to the behavior of this service
 */
 void handleFullStep( void );
+void handleWaveStep( void );
+void handleHalfStep( void );
+void handleMicroStep( void );
+
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
@@ -167,25 +176,25 @@ ES_Event_t RunStepServiceX(ES_Event_t ThisEvent)
     switch (DRIVETYPE) {
       case 1: // full step
       {
-
+        handleFullStep();
       }
       break;
 
       case 2: // wave drive
       {
-
+        handleWaveStep();
       }
       break;
 
       case 3: // half step
       {
-
+        handleHalfStep();
       }
       break;
 
       case 4: // micro-step
       {
-
+        handleMicroStep();
       }
       break;
 
@@ -200,6 +209,45 @@ ES_Event_t RunStepServiceX(ES_Event_t ThisEvent)
 /***************************************************************************
  private functions
  ***************************************************************************/
+void handleFullStep( void ) {
+  
+  // Set the bits according to stepIndex
+  PH_A_PLUS = fullStepSequence[stepIndex][0];
+  PH_A_MINUS = fullStepSequence[stepIndex][1];
+  PH_B_PLUS = fullStepSequence[stepIndex][2];
+  PH_B_MINUS = fullStepSequence[stepIndex][3];
+
+  // Get size of sequence
+  uint8_t sizeOfSequence = sizeof(fullStepSequence) / sizeof(fullStepSequence[0]);
+  
+  // Increment or decrement depending on motor direction
+  if (DIRECTION == 0) {   // clockwise
+    if (stepIndex >= sizeOfSequence - 1) {
+      stepIndex = 0;   // Reset
+    } else {
+      stepIndex += 1;
+    }
+  } else {                // counter-clockwise
+    if (stepIndex <= 0) {
+      stepIndex = sizeOfSequence - 1;   // Reset
+    } else {
+      stepIndex -= 1;
+    }
+  }
+}
+
+void handleWaveStep( void ) {
+  ; // TODO: copy from first helper if it works
+}
+
+void handleHalfStep( void ) {
+  ;// TODO: copy from first helper if it works
+}
+
+void handleMicroStep( void ) {
+  ;// TODO: copy from first helper if it works
+}
+
 
 /*------------------------------- Footnotes -------------------------------*/
 /*------------------------------ End of file ------------------------------*/

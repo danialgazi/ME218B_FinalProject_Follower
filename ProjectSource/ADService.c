@@ -28,7 +28,7 @@
 
 /*----------------------------- Module Defines ----------------------------*/
 #define AD_TIMER_PERIOD 20    // [ms], AD timer period (20ms = 50Hz)
-#define POT_PIN ANSB2         // pot data pin
+#define POT_PIN 0b1000        // pot data pin (RB2 = AN4, so set 4th bit to 1)
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -41,6 +41,8 @@ uint32_t getStepInterval( void );
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
 static uint32_t currentStepInterval;     // [ms], StepTimer Period
+uint32_t resultsArray[1];                // An array to store ADC_MultiRead vals
+// Results array should be size = number of analog channels
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -162,10 +164,12 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     {
       // Check if AD Timer elapsed
       if (Timer_IntervalElapsed(AD_TIMER, ThisEvent)) {
+
         // Read analog/digital signal
-        // TODO: ADC_MultiRead
+        ADC_MultiRead(resultsArray);
+
         // Scale signal to set time interval between steps
-        currentStepInterval = 
+        currentStepInterval = resultsArray[0];
       }
     }
 
