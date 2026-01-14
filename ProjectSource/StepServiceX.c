@@ -34,20 +34,22 @@ DRIVETYPE:
 */
 #define DRIVETYPE 1     // Change based on comment above
 #define DIRECTION 0     // 0 = clockwise, 1 = counter-clockwise
-#define PH_A_PLUS TRISBbits.TRISB10   // Stepper Phase A+
-#define PH_A_MINUS TRISBbits.TRISB11  // Stepper Phase A-
-#define PH_B_PLUS TRISBbits.TRISB8    // Stepper Phase B+
-#define PH_B_MINUS TRISBbits.TRISB9   // Stepper Phase B-
+#define PH_A_PLUS  LATBbits.LATB10   // Write to Stepper Phase A+
+#define PH_A_MINUS LATBbits.LATB11   // Write to Stepper Phase A-
+#define PH_B_PLUS  LATBbits.LATB8    // Write to Stepper Phase B+
+#define PH_B_MINUS LATBbits.LATB9    // Write to Stepper Phase B-
 
 
-uint8_t const fullStepSequence[4][4] {
+uint8_t const fullStepSequence[4][4] = 
+{
   {1, 0, 1, 0},
   {1, 0, 0, 1},
   {0, 1, 0, 1},
   {0, 1, 1, 0}
-}
+};
 
-uint8_t const halfStepSequence[8][4] {
+uint8_t const halfStepSequence[8][4] =
+{
   {1, 0, 1, 0},
   {1, 0, 0 ,0},
   {1, 0, 0, 1},
@@ -56,18 +58,20 @@ uint8_t const halfStepSequence[8][4] {
   {0, 1, 0, 0},
   {0, 1, 1, 0},
   {0, 0, 1, 0}
-}
+};
 
-uint8_t const waveStepSequence[4][4] {
+uint8_t const waveStepSequence[4][4] =
+{
   {1, 0, 0, 0},
   {0, 0, 0, 1},
   {0, 1, 0, 0},
   {0, 0, 1, 0},
-}
+};
 
-// uint8_t const microStepSequence[][4] {
+// uint8_t const microStepSequence[][4] =
+// {
 //   // TODO
-// }
+// };
 
 // what number step the motor is on
 static uint8_t stepIndex = 0;
@@ -172,35 +176,17 @@ ES_Event_t RunStepServiceX(ES_Event_t ThisEvent)
   /********************************************
    in here you write your service code
    *******************************************/
-  if (Timer_IntervalElapsed(STEP_TIMER, ThisEvent.EventType)) {
-    switch (DRIVETYPE) {
-      case 1: // full step
-      {
-        handleFullStep();
-      }
-      break;
+  if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == STEP_TIMER) {
+    if (DRIVETYPE == 1) handleFullStep();
+    else if (DRIVETYPE == 2) handleWaveStep();
+    else if (DRIVETYPE == 3) handleHalfStep();
+    else if (DRIVETYPE == 4) handleMicroStep();
 
-      case 2: // wave drive
-      {
-        handleWaveStep();
-      }
-      break;
+    // Query the ADService to find out what the next time interval should be
+    uint32_t nextInterval = getStepInterval();
 
-      case 3: // half step
-      {
-        handleHalfStep();
-      }
-      break;
-
-      case 4: // micro-step
-      {
-        handleMicroStep();
-      }
-      break;
-
-      default:
-        ;
-    }
+    // Restart the step timer at the new interval
+    ES_Timer_InitTimer(STEP_TIMER, nextInterval);
   }
 
   return ReturnEvent;

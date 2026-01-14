@@ -76,16 +76,16 @@ bool InitADService(uint8_t Priority)
   ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
 
   // Set pins to digital/analog
-  ANSELBbits.ANSA0 = 0;     // RA0 to digital (stepper direction pin)
-  ANSELBbits.POT_PIN = 1;   // RB2 (AN4) to analog (pot data pin)
-  ANSELBbits.ANSB8 = 0;     // RB8 to digital (stepper phase B)
-  ANSELBbits.ANSB9 = 0;     // RB9 to digital (stepper phase B)
-  ANSELBbits.ANSB10 = 0;    // RB10 to digital (stepper phase A)
-  ANSELBbits.ANSB11 = 0;    // RB11 to digital (stepper phase A)
+  ANSELAbits.ANSA0 = 0;     // RA0 to digital (stepper direction pin)
+  ANSELBbits.ANSB2 = 1;     // RB2 (AN4) to analog (pot data pin)
+  // ANSELBbits.ANSB8 = 0;     // RB8 to digital (stepper phase B)
+  // ANSELBbits.ANSB9 = 0;     // RB9 to digital (stepper phase B)
+  // ANSELBbits.ANSB10 = 0;    // RB10 to digital (stepper phase A)
+  // ANSELBbits.ANSB11 = 0;    // RB11 to digital (stepper phase A)
 
   // Set pins to input/output
-  TRISBbits.TRISA0 = 1;     // RA0 to input (stepper direction)
-  TRISBbits.POT_PIN = 1;    // RB2 to input (pot data)
+  TRISAbits.TRISA0 = 1;     // RA0 to input (stepper direction)
+  TRISBbits.TRISB2 = 1;     // RB2 to input (pot data)
   TRISBbits.TRISB8 = 0;     // RB8 to output (stepper phase B)
   TRISBbits.TRISB9 = 0;     // RB9 to output (stepper phase B)
   TRISBbits.TRISB10 = 0;    // RB10 to output (stepper phase A)
@@ -190,7 +190,7 @@ Function: Public function to share information with StepServiceX.
           Doesn't do anything this time, but lets you call getStepInterval
 */
 uint32_t getStepInterval( void ) {
-  return currentStepInverval;
+  return currentStepInterval;
 }
 
 /*------------------------------- Footnotes -------------------------------*/
