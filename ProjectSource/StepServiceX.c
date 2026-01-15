@@ -33,7 +33,7 @@ DRIVETYPE:
   4 = micro-step drive
 */
 #define DRIVETYPE 1     // Change based on comment above
-#define DIRECTION 0     // 0 = clockwise, 1 = counter-clockwise
+#define DIRECTION  PORTAbits.RA0     // 0 = clockwise, 1 = counter-clockwise
 #define PH_A_PLUS  LATBbits.LATB10   // Write to Stepper Phase A+
 #define PH_A_MINUS LATBbits.LATB11   // Write to Stepper Phase A-
 #define PH_B_PLUS  LATBbits.LATB8    // Write to Stepper Phase B+
@@ -176,9 +176,12 @@ ES_Event_t RunStepServiceX(ES_Event_t ThisEvent)
   /********************************************
    in here you write your service code
    *******************************************/
-  DB_printf("RunStepServiceX \n");
+  // DB_printf("RunStepServiceX \n");
   
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == STEP_TIMER) {
+
+    // DB_printf("STEP_TIMER EXPIRED \n");
+
     if (DRIVETYPE == 1) handleFullStep();
     else if (DRIVETYPE == 2) handleWaveStep();
     else if (DRIVETYPE == 3) handleHalfStep();

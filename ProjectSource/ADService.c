@@ -42,7 +42,7 @@ uint32_t getStepInterval( void );
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-static uint32_t currentStepInterval;     // [ms], StepTimer Period
+static uint32_t currentStepInterval = 10;// [ms], StepTimer Period (set random start val)
 uint32_t resultsArray[1];                // An array to store ADC_MultiRead vals
 // Results array should be size = number of analog channels
 
@@ -160,7 +160,7 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
   /********************************************
    in here you write your service code
    *******************************************/
-  DB_printf("RunADService: ES_TIMOUT \n");
+  // DB_printf("RunADService: ES_TIMOUT \n");
 
   // Check if AD Timer elapsed
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == AD_TIMER) {
@@ -169,14 +169,15 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     ADC_MultiRead(resultsArray);
 
     // Scale signal to set time interval between steps
-    // TO-DO: guessed 500, change to more accurate multiplier
-    currentStepInterval = 500 * (resultsArray[0]) / POT_RANGE;
+    // TO-DO: guessed 500, change to more accurate max step interval
+    // Never let step interval go to 0 ms
+    currentStepInterval = 400 * (resultsArray[0] + 1) / POT_RANGE;
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
     // Debug print statement
-    DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
+    // DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
   }
 
   return ReturnEvent;
