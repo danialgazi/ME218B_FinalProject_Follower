@@ -40,6 +40,35 @@ DRIVETYPE:
 #define PH_B_PLUS  LATBbits.LATB15   // Write to Stepper Phase B+
 #define PH_B_MINUS LATBbits.LATB8    // Write to Stepper Phase B-
 
+// Set PWM Pins for Stepper Phases (A+, A-, B+, B-)
+#define PWM_PIN_PH_B_PLUS   PWM_RPB15
+#define PWM_PIN_PH_B_MINUS  PWM_RPB8
+#define PWM_PIN_PH_A_PLUS   PWM_RPB10
+#define PWM_PIN_PH_A_MINUS  PWM_RPB13
+
+// Set PWM Channels
+#define PWM_CH_PH_B_PLUS    1
+#define PWM_CH_PH_B_MINUS   2
+#define PWM_CH_PH_A_PLUS    3
+#define PWM_CH_PH_A_MINUS   4
+
+
+
+
+
+/*---------------------------- Module Functions ---------------------------*/
+/* prototypes for private functions for this service.They should be functions
+   relevant to the behavior of this service
+*/
+void handleFullStep( void );
+void handleWaveStep( void );
+void handleHalfStep( void );
+void handleMicroStep( void );
+
+
+/*---------------------------- Module Variables ---------------------------*/
+// with the introduction of Gen2, we need a module level Priority variable
+static uint8_t MyPriority;
 
 uint8_t const fullStepSequence[4][4] = 
 {
@@ -97,21 +126,6 @@ static uint8_t stepIndex = 0;
 // count to determine max speed
 static uint32_t stepCounter = 0;
 
-
-/*---------------------------- Module Functions ---------------------------*/
-/* prototypes for private functions for this service.They should be functions
-   relevant to the behavior of this service
-*/
-void handleFullStep( void );
-void handleWaveStep( void );
-void handleHalfStep( void );
-void handleMicroStep( void );
-
-
-/*---------------------------- Module Variables ---------------------------*/
-// with the introduction of Gen2, we need a module level Priority variable
-static uint8_t MyPriority;
-
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
@@ -139,6 +153,27 @@ bool InitStepServiceX(uint8_t Priority)
   /********************************************
    in here you write your initialization code
    *******************************************/
+
+  // **** PWM ****
+  // Set PWM for 4 phases
+  PWMSetup_BasicConfig(4);
+
+  // Assign PWM timers to channels 1-4
+  PWMSetup_AssignChannelToTimer(PWM_CH_PH_B_PLUS,   PWM_TIMER_B_PLUS);
+  PWMSetup_AssignChannelToTimer(PWM_CH_PH_B_MINUS,  PWM_TIMER_B_MINUS);
+  PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_PLUS,   PWM_TIMER_A_PLUS);
+  PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_MINUS,  PWM_TIMER_A_MINUS);
+
+  // Set timer period
+  PWMSetup_SetPeriodOnTimer(
+
+  // Set output pins for each PWM channel
+  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_PLUS,  PWM_PIN_PH_B_PLUS);
+  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_MINUS, PWM_PIN_PH_B_MINUS);
+  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_PLUS,  PWM_PIN_PH_A_PLUS);
+  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_MINUS, PWM_PIN_PH_A_MINUS);
+
+
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
   if (ES_PostToService(MyPriority, ThisEvent) == true)

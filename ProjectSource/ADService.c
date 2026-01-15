@@ -94,7 +94,6 @@ bool InitADService(uint8_t Priority)
   TRISBbits.TRISB13 = 0;    // RB13 to output (stepper phase A)
 
 
-
   // Start AD Timer to keep track of potentiometer polling frequency
   ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
