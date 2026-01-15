@@ -80,18 +80,18 @@ bool InitADService(uint8_t Priority)
   // Set pins to digital/analog
   ANSELAbits.ANSA0 = 0;     // RA0 to digital (stepper direction pin)
   ANSELBbits.ANSB2 = 1;     // RB2 (AN4) to analog (pot data pin)
+  ANSELBbits.ANSB15 = 0;    // RB15 to digital (stepper phase B)
   // ANSELBbits.ANSB8 = 0;     // RB8 to digital (stepper phase B)
-  // ANSELBbits.ANSB9 = 0;     // RB9 to digital (stepper phase B)
   // ANSELBbits.ANSB10 = 0;    // RB10 to digital (stepper phase A)
-  // ANSELBbits.ANSB11 = 0;    // RB11 to digital (stepper phase A)
+  ANSELBbits.ANSB13 = 0;    // RB13 to digital (stepper phase A)
 
   // Set pins to input/output
-  TRISAbits.TRISA0 = 1;     // RA0 to input (stepper direction)
-  TRISBbits.TRISB2 = 1;     // RB2 to input (pot data)
-  TRISBbits.TRISB8 = 0;     // RB8 to output (stepper phase B)
-  TRISBbits.TRISB9 = 0;     // RB9 to output (stepper phase B)
+  TRISAbits.TRISA0 =  1;    // RA0 to input (stepper direction)
+  TRISBbits.TRISB2 =  1;    // RB2 to input (pot data)
+  TRISBbits.TRISB15 = 0;    // RB15 to output (stepper phase B)
+  TRISBbits.TRISB8 =  0;    // RB8 to output (stepper phase B)
   TRISBbits.TRISB10 = 0;    // RB10 to output (stepper phase A)
-  TRISBbits.TRISB11 = 0;    // RB11 to output (stepper phase A)
+  TRISBbits.TRISB13 = 0;    // RB13 to output (stepper phase A)
 
 
 
@@ -171,7 +171,7 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     // Scale signal to set time interval between steps
     // TO-DO: guessed 500, change to more accurate max step interval
     // Never let step interval go to 0 ms
-    // currentStepInterval = 200 * (resultsArray[0] + 1) / (POT_RANGE - 1);
+    currentStepInterval = 200 * (resultsArray[0] + 1) / (POT_RANGE - 1);
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);

@@ -36,9 +36,9 @@ DRIVETYPE:
 #define DRIVETYPE 3     // Change based on comment above
 #define DIRECTION  PORTAbits.RA0     // 0 = clockwise, 1 = counter-clockwise
 #define PH_A_PLUS  LATBbits.LATB10   // Write to Stepper Phase A+
-#define PH_A_MINUS LATBbits.LATB11   // Write to Stepper Phase A-
-#define PH_B_PLUS  LATBbits.LATB8    // Write to Stepper Phase B+
-#define PH_B_MINUS LATBbits.LATB9    // Write to Stepper Phase B-
+#define PH_A_MINUS LATBbits.LATB13   // Write to Stepper Phase A-
+#define PH_B_PLUS  LATBbits.LATB15   // Write to Stepper Phase B+
+#define PH_B_MINUS LATBbits.LATB8    // Write to Stepper Phase B-
 
 
 uint8_t const fullStepSequence[4][4] = 
