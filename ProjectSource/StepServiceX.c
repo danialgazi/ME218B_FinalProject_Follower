@@ -23,6 +23,7 @@
 #include "ES_Configure.h"
 #include "ES_Framework.h"
 #include "StepServiceX.h"
+#include "PWM_PIC32.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 /*
@@ -32,7 +33,7 @@ DRIVETYPE:
   3 = half step drive
   4 = micro-step drive
 */
-#define DRIVETYPE 1     // Change based on comment above
+#define DRIVETYPE 3     // Change based on comment above
 #define DIRECTION  PORTAbits.RA0     // 0 = clockwise, 1 = counter-clockwise
 #define PH_A_PLUS  LATBbits.LATB10   // Write to Stepper Phase A+
 #define PH_A_MINUS LATBbits.LATB11   // Write to Stepper Phase A-
@@ -68,13 +69,33 @@ uint8_t const waveStepSequence[4][4] =
   {0, 0, 1, 0},
 };
 
-// uint8_t const microStepSequence[][4] =
-// {
-//   // TODO
-// };
+// PWM library expects whole # btwn 0-100, so round to nearest whole percent
+// Tables are all based on Lecture 20 slides
+uint8_t const microStepSequence[][4] =
+{
+  {71, 0, 71, 0},
+  {92, 0, 38, 0},
+  {100, 0, 0, 0},
+  {92, 0, 0, 38},
+  {71, 0, 0, 71},
+  {38, 0, 0, 92},
+  {0, 0, 0, 100},
+  {0, 38, 0, 92},
+  {0, 71, 0, 71},
+  {0, 92, 0, 38},
+  {0, 100, 0, 0},
+  {0, 92, 38, 0},
+  {0, 71, 71, 0},
+  {0, 38, 92, 0},
+  {0, 0, 100, 0},
+  {38, 0, 92, 0}
+};
 
 // what number step the motor is on
 static uint8_t stepIndex = 0;
+
+// count to determine max speed
+static uint32_t stepCounter = 0;
 
 
 /*---------------------------- Module Functions ---------------------------*/
@@ -211,6 +232,55 @@ void handleFullStep( void ) {
   // Get size of sequence
   uint8_t sizeOfSequence = sizeof(fullStepSequence) / sizeof(fullStepSequence[0]);
   
+
+  // // ****** TEST BLOCK *******
+  // stepCounter++;
+
+  // if (stepCounter <= 200) {
+  //     // DIRECTION 1: Forward
+  //     stepIndex = (stepIndex + 1) % sizeOfSequence; 
+  // } 
+  // else if (stepCounter <= 400) {
+  //     // DIRECTION 2: Reverse
+  //     stepIndex = (stepIndex + (sizeOfSequence - 1)) % sizeOfSequence;
+  // }
+
+  // // Reset the cycle
+  // if (stepCounter >= 400) {
+  //     stepCounter = 0;
+  // }
+
+  // // ****** TEST BLOCK END ********
+
+  if (DIRECTION == 0) {   // clockwise
+    if (stepIndex >= sizeOfSequence - 1) {
+      stepIndex = 0;   // Reset
+    } else {
+      stepIndex += 1;
+    }
+  } else {                // counter-clockwise
+    if (stepIndex <= 0) {
+      stepIndex = sizeOfSequence - 1;   // Reset
+    } else {
+      stepIndex -= 1;
+    }
+  }
+
+
+}
+
+
+void handleWaveStep( void ) {
+  
+  // Set the bits according to stepIndex
+  PH_A_PLUS = waveStepSequence[stepIndex][0];
+  PH_A_MINUS = waveStepSequence[stepIndex][1];
+  PH_B_PLUS = waveStepSequence[stepIndex][2];
+  PH_B_MINUS = waveStepSequence[stepIndex][3];
+
+  // Get size of sequence
+  uint8_t sizeOfSequence = sizeof(waveStepSequence) / sizeof(waveStepSequence[0]);
+
   // Increment or decrement depending on motor direction
   if (DIRECTION == 0) {   // clockwise
     if (stepIndex >= sizeOfSequence - 1) {
@@ -227,12 +297,32 @@ void handleFullStep( void ) {
   }
 }
 
-void handleWaveStep( void ) {
-  ; // TODO: copy from first helper if it works
-}
-
 void handleHalfStep( void ) {
-  ;// TODO: copy from first helper if it works
+  
+    // Set the bits according to stepIndex
+  PH_A_PLUS = halfStepSequence[stepIndex][0];
+  PH_A_MINUS = halfStepSequence[stepIndex][1];
+  PH_B_PLUS = halfStepSequence[stepIndex][2];
+  PH_B_MINUS = halfStepSequence[stepIndex][3];
+
+  // Get size of sequence
+  uint8_t sizeOfSequence = sizeof(halfStepSequence) / sizeof(halfStepSequence[0]);
+  
+
+  // Increment or decrement depending on motor direction
+  if (DIRECTION == 0) {   // clockwise
+    if (stepIndex >= sizeOfSequence - 1) {
+      stepIndex = 0;   // Reset
+    } else {
+      stepIndex += 1;
+    }
+  } else {                // counter-clockwise
+    if (stepIndex <= 0) {
+      stepIndex = sizeOfSequence - 1;   // Reset
+    } else {
+      stepIndex -= 1;
+    }
+  }
 }
 
 void handleMicroStep( void ) {

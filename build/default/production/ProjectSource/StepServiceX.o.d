@@ -6,7 +6,7 @@ build/default/production/ProjectSource/StepServiceX.o: \
  FrameworkHeaders/ES_Events.h FrameworkHeaders/ES_Configure.h \
  FrameworkHeaders/ES_PostList.h FrameworkHeaders/ES_General.h \
  FrameworkHeaders/ES_Timers.h ProjectHeaders/StepServiceX.h \
- FrameworkHeaders/ES_Types.h
+ FrameworkHeaders/ES_Types.h ProjectHeaders/PWM_PIC32.h
 
 FrameworkHeaders/ES_Configure.h:
 
@@ -35,3 +35,5 @@ FrameworkHeaders/ES_Timers.h:
 ProjectHeaders/StepServiceX.h:
 
 FrameworkHeaders/ES_Types.h:
+
+ProjectHeaders/PWM_PIC32.h:

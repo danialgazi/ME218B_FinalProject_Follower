@@ -74,7 +74,7 @@ bool InitADService(uint8_t Priority)
    in here you write your initialization code
    *******************************************/
 
-  // AD Configure TODO: confirm this declaration is ok (a)
+  // AD Configure
   ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
 
   // Set pins to digital/analog
@@ -167,17 +167,18 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
 
     // Read analog/digital signal
     ADC_MultiRead(resultsArray);
-
+    
     // Scale signal to set time interval between steps
     // TO-DO: guessed 500, change to more accurate max step interval
     // Never let step interval go to 0 ms
-    currentStepInterval = 400 * (resultsArray[0] + 1) / POT_RANGE;
+    // currentStepInterval = 200 * (resultsArray[0] + 1) / (POT_RANGE - 1);
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
     // Debug print statement
-    // DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
+//    uint32_t speed = c
+    DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
   }
 
   return ReturnEvent;
