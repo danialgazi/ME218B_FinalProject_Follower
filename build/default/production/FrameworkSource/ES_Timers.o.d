@@ -14,7 +14,9 @@ build/default/production/FrameworkSource/ES_Timers.o: \
  u:\dalgazi\lab5\frameworkheaders\ES_Timers.h \
  u:\dalgazi\lab5\frameworkheaders\es_serviceheaders.h \
  ProjectHeaders/TestHarnessService0.h FrameworkHeaders/ES_Events.h \
- FrameworkHeaders/ES_Port.h u:\dalgazi\lab5\frameworkheaders\es_general.h \
+ FrameworkHeaders/ES_Port.h ProjectHeaders/ADService.h \
+ FrameworkHeaders/ES_Types.h ProjectHeaders/StepServiceX.h \
+ u:\dalgazi\lab5\frameworkheaders\es_general.h \
  u:\dalgazi\lab5\frameworkheaders\es_events.h \
  u:\dalgazi\lab5\frameworkheaders\es_postlist.h \
  u:\dalgazi\lab5\frameworkheaders\es_lookuptables.h \
@@ -52,6 +54,12 @@ ProjectHeaders/TestHarnessService0.h:
 FrameworkHeaders/ES_Events.h:
 
 FrameworkHeaders/ES_Port.h:
+
+ProjectHeaders/ADService.h:
+
+FrameworkHeaders/ES_Types.h:
+
+ProjectHeaders/StepServiceX.h:
 
 u:\dalgazi\lab5\frameworkheaders\es_general.h:
 

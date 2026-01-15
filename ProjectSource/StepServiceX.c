@@ -176,6 +176,8 @@ ES_Event_t RunStepServiceX(ES_Event_t ThisEvent)
   /********************************************
    in here you write your service code
    *******************************************/
+  DB_printf("RunStepServiceX \n");
+  
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == STEP_TIMER) {
     if (DRIVETYPE == 1) handleFullStep();
     else if (DRIVETYPE == 2) handleWaveStep();

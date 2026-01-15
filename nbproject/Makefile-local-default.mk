@@ -34,4 +34,4 @@ MP_CPPC_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
 MP_AS_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
 MP_LD_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
 MP_AR_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
-DFP_DIR=C:/Program Files/Microchip/MPLABX/v6.15/packs/Microchip/PIC32MX_DFP/1.5.259
+DFP_DIR=C:/Users/dalgazi/.mchp_packs/Microchip/PIC32MX_DFP/1.4.243

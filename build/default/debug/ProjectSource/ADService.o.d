@@ -6,7 +6,7 @@ build/default/debug/ProjectSource/ADService.o: ProjectSource/ADService.c \
  FrameworkHeaders/ES_Configure.h FrameworkHeaders/ES_PostList.h \
  FrameworkHeaders/ES_General.h FrameworkHeaders/ES_Timers.h \
  ProjectHeaders/ADService.h FrameworkHeaders/ES_Types.h \
- ProjectHeaders/PIC32_AD_Lib.h
+ ProjectHeaders/PIC32_AD_Lib.h FrameworkHeaders/dbprintf.h
 
 FrameworkHeaders/ES_Configure.h:
 
@@ -37,3 +37,5 @@ ProjectHeaders/ADService.h:
 FrameworkHeaders/ES_Types.h:
 
 ProjectHeaders/PIC32_AD_Lib.h:
+
+FrameworkHeaders/dbprintf.h:

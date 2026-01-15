@@ -8,7 +8,8 @@ build/default/production/ProjectSource/EventCheckers.o: \
  FrameworkHeaders/ES_Timers.h FrameworkHeaders/ES_Events.h \
  FrameworkHeaders/ES_PostList.h FrameworkHeaders/ES_ServiceHeaders.h \
  ProjectHeaders/TestHarnessService0.h FrameworkHeaders/ES_Port.h \
- ProjectHeaders/EventCheckers.h
+ ProjectHeaders/ADService.h FrameworkHeaders/ES_Types.h \
+ ProjectHeaders/StepServiceX.h ProjectHeaders/EventCheckers.h
 
 FrameworkHeaders/ES_Configure.h:
 
@@ -43,5 +44,11 @@ FrameworkHeaders/ES_ServiceHeaders.h:
 ProjectHeaders/TestHarnessService0.h:
 
 FrameworkHeaders/ES_Port.h:
+
+ProjectHeaders/ADService.h:
+
+FrameworkHeaders/ES_Types.h:
+
+ProjectHeaders/StepServiceX.h:
 
 ProjectHeaders/EventCheckers.h:

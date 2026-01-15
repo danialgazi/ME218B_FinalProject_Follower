@@ -19,8 +19,9 @@ build/default/production/FrameworkSource/ES_Framework.o: \
  u:\dalgazi\lab5\frameworkheaders\es_checkevents.h \
  FrameworkHeaders/ES_ServiceHeaders.h FrameworkHeaders/ES_Configure.h \
  ProjectHeaders/TestHarnessService0.h FrameworkHeaders/ES_Events.h \
- FrameworkHeaders/ES_Port.h ProjectHeaders/EventCheckWrapper.h \
- ProjectHeaders/EventCheckers.h
+ FrameworkHeaders/ES_Port.h ProjectHeaders/ADService.h \
+ FrameworkHeaders/ES_Types.h ProjectHeaders/StepServiceX.h \
+ ProjectHeaders/EventCheckWrapper.h ProjectHeaders/EventCheckers.h
 
 u:\dalgazi\lab5\frameworkheaders\es_configure.h:
 
@@ -65,6 +66,12 @@ ProjectHeaders/TestHarnessService0.h:
 FrameworkHeaders/ES_Events.h:
 
 FrameworkHeaders/ES_Port.h:
+
+ProjectHeaders/ADService.h:
+
+FrameworkHeaders/ES_Types.h:
+
+ProjectHeaders/StepServiceX.h:
 
 ProjectHeaders/EventCheckWrapper.h:
 

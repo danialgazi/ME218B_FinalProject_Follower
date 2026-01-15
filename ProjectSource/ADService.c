@@ -25,10 +25,12 @@
 #include "ES_Framework.h"
 #include "ADService.h"
 #include "PIC32_AD_Lib.h"
+#include "dbprintf.h"
 
 /*----------------------------- Module Defines ----------------------------*/
 #define AD_TIMER_PERIOD 20    // [ms], AD timer period (20ms = 50Hz)
-#define POT_PIN 0b1000        // pot data pin (RB2 = AN4, so set 4th bit to 1)
+#define POT_PIN (1 << 4)      // pot data pin (RB2 = AN4, so set 4th bit to 1)
+#define POT_RANGE 1024        // Pot value range
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -158,23 +160,23 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
   /********************************************
    in here you write your service code
    *******************************************/
+  DB_printf("RunADService: ES_TIMOUT \n");
 
-  switch (ThisEvent.EventType) {
-    case ES_TIMEOUT:
-    {
-      // Check if AD Timer elapsed
-      if (Timer_IntervalElapsed(AD_TIMER, ThisEvent)) {
+  // Check if AD Timer elapsed
+  if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == AD_TIMER) {
 
-        // Read analog/digital signal
-        ADC_MultiRead(resultsArray);
+    // Read analog/digital signal
+    ADC_MultiRead(resultsArray);
 
-        // Scale signal to set time interval between steps
-        currentStepInterval = resultsArray[0];
-      }
-    }
+    // Scale signal to set time interval between steps
+    // TO-DO: guessed 500, change to more accurate multiplier
+    currentStepInterval = 500 * (resultsArray[0]) / POT_RANGE;
 
-    default:
-      ;
+    // Reset timer
+    ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
+
+    // Debug print statement
+    DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
   }
 
   return ReturnEvent;

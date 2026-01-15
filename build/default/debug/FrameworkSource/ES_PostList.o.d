@@ -13,7 +13,8 @@ build/default/debug/FrameworkSource/ES_PostList.o: \
  u:\dalgazi\lab5\frameworkheaders\ES_Configure.h \
  u:\dalgazi\lab5\frameworkheaders\es_serviceheaders.h \
  ProjectHeaders/TestHarnessService0.h FrameworkHeaders/ES_Events.h \
- FrameworkHeaders/ES_Port.h
+ FrameworkHeaders/ES_Port.h ProjectHeaders/ADService.h \
+ FrameworkHeaders/ES_Types.h ProjectHeaders/StepServiceX.h
 
 u:\dalgazi\lab5\frameworkheaders\es_port.h:
 
@@ -46,3 +47,9 @@ ProjectHeaders/TestHarnessService0.h:
 FrameworkHeaders/ES_Events.h:
 
 FrameworkHeaders/ES_Port.h:
+
+ProjectHeaders/ADService.h:
+
+FrameworkHeaders/ES_Types.h:
+
+ProjectHeaders/StepServiceX.h:
