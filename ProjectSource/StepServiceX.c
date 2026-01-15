@@ -33,7 +33,7 @@ DRIVETYPE:
   3 = half step drive
   4 = micro-step drive
 */
-#define DRIVETYPE 3     // Change based on comment above
+#define DRIVETYPE 4     // Change based on comment above
 #define DIRECTION  PORTAbits.RA0     // 0 = clockwise, 1 = counter-clockwise
 #define PH_A_PLUS  LATBbits.LATB10   // Write to Stepper Phase A+
 #define PH_A_MINUS LATBbits.LATB13   // Write to Stepper Phase A-
@@ -164,15 +164,17 @@ bool InitStepServiceX(uint8_t Priority)
   PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_PLUS,   PWM_TIMER_A_PLUS);
   PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_MINUS,  PWM_TIMER_A_MINUS);
 
-  // Set timer period
-  PWMSetup_SetPeriodOnTimer(
+  // Set timer freq (try 50 Hz)
+  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_B_PLUS);
+  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_B_MINUS);
+  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_A_PLUS);
+  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_A_MINUS);
 
   // Set output pins for each PWM channel
   PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_PLUS,  PWM_PIN_PH_B_PLUS);
   PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_MINUS, PWM_PIN_PH_B_MINUS);
   PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_PLUS,  PWM_PIN_PH_A_PLUS);
   PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_MINUS, PWM_PIN_PH_A_MINUS);
-
 
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
@@ -361,7 +363,30 @@ void handleHalfStep( void ) {
 }
 
 void handleMicroStep( void ) {
-  ;// TODO: copy from first helper if it works
+
+  // Set the PWM according to stepIndex
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][0], PWM_CH_PH_B_PLUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][1], PWM_CH_PH_B_MINUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][2], PWM_CH_PH_A_PLUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][3], PWM_CH_PH_A_MINUS);
+
+  // Get size of sequence
+  uint8_t sizeOfSequence = sizeof(microStepSequence) / sizeof(microStepSequence[0]);
+
+  // Increment or decrement depending on motor direction
+  if (DIRECTION == 0) {   // clockwise
+    if (stepIndex >= sizeOfSequence - 1) {
+      stepIndex = 0;   // Reset
+    } else {
+      stepIndex += 1;
+    }
+  } else {                // counter-clockwise
+    if (stepIndex <= 0) {
+      stepIndex = sizeOfSequence - 1;   // Reset
+    } else {
+      stepIndex -= 1;
+    }
+  }
 }
 
 
