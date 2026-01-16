@@ -332,10 +332,10 @@ typedef enum
 #define SERVICE0_TIMER      15
 #define AD_TIMER            0
 #define STEP_TIMER          1
-#define PWM_TIMER_B_PLUS    2
-#define PWM_TIMER_B_MINUS   3
-#define PWM_TIMER_A_PLUS    4
-#define PWM_TIMER_A_MINUS   5
+// #define PWM_TIMER_B_PLUS    2
+// #define PWM_TIMER_B_MINUS   3
+// #define PWM_TIMER_A_PLUS    4
+// #define PWM_TIMER_A_MINUS   5
 
 
 

@@ -31,6 +31,14 @@
 #define AD_TIMER_PERIOD 20    // [ms], AD timer period (20ms = 50Hz)
 #define POT_PIN (1 << 4)      // pot data pin (RB2 = AN4, so set 4th bit to 1)
 #define POT_RANGE 1024        // Pot value range
+/*
+DRIVETYPE: (change in StepServiceX.c and ADService.c)
+  1 = full step drive
+  2 = wave drive
+  3 = half step drive
+  4 = micro-step drive
+*/
+#define DRIVETYPE 4     // Change based on comment above
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -44,6 +52,8 @@ uint32_t getStepInterval( void );
 static uint8_t MyPriority;
 static uint32_t currentStepInterval = 10;// [ms], StepTimer Period (set random start val)
 uint32_t resultsArray[1];                // An array to store ADC_MultiRead vals
+uint32_t maxInterval = 100;
+uint32_t minIntervalList[4] = {4, 6, 2, 6}; // Min intervals for each drivetype
 // Results array should be size = number of analog channels
 
 /*------------------------------ Module Code ------------------------------*/
@@ -168,15 +178,15 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     ADC_MultiRead(resultsArray);
     
     // Scale signal to set time interval between steps
-    // TO-DO: guessed 500, change to more accurate max step interval
-    // Never let step interval go to 0 ms
-    currentStepInterval = 200 * (resultsArray[0] + 1) / (POT_RANGE - 1);
+    // currentStepInterval = 200 * (resultsArray[0] + 1) / (POT_RANGE - 1);
+    // Change the interval depending on the drivetype
+    uint32_t minInterval = minIntervalList[DRIVETYPE - 1];
+    currentStepInterval = minInterval + ((maxInterval - minInterval) * resultsArray[0]) / (POT_RANGE * 0.90);
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
     // Debug print statement
-//    uint32_t speed = c
     DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
   }
 

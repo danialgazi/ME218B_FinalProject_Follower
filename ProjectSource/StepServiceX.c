@@ -27,7 +27,7 @@
 
 /*----------------------------- Module Defines ----------------------------*/
 /*
-DRIVETYPE:
+DRIVETYPE: (change in StepServiceX.c and ADService.c)
   1 = full step drive
   2 = wave drive
   3 = half step drive
@@ -156,25 +156,25 @@ bool InitStepServiceX(uint8_t Priority)
 
   // **** PWM ****
   // Set PWM for 4 phases
-  PWMSetup_BasicConfig(4);
+  if (DRIVETYPE == 4) {
+    PWMSetup_BasicConfig(4);
 
-  // Assign PWM timers to channels 1-4
-  PWMSetup_AssignChannelToTimer(PWM_CH_PH_B_PLUS,   PWM_TIMER_B_PLUS);
-  PWMSetup_AssignChannelToTimer(PWM_CH_PH_B_MINUS,  PWM_TIMER_B_MINUS);
-  PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_PLUS,   PWM_TIMER_A_PLUS);
-  PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_MINUS,  PWM_TIMER_A_MINUS);
+    // Assign PWM timers to channels 1-4
+    PWMSetup_AssignChannelToTimer(PWM_CH_PH_B_PLUS,   _Timer2_);
+    PWMSetup_AssignChannelToTimer(PWM_CH_PH_B_MINUS,  _Timer2_);
+    PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_PLUS,   _Timer2_);
+    PWMSetup_AssignChannelToTimer(PWM_CH_PH_A_MINUS,  _Timer2_);
 
-  // Set timer freq (try 50 Hz)
-  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_B_PLUS);
-  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_B_MINUS);
-  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_A_PLUS);
-  PWMSetup_SetFreqOnTimer(50, PWM_TIMER_A_MINUS);
+    // Set timer freq (try 50 Hz)
+    PWMSetup_SetPeriodOnTimer(2500, _Timer2_);
 
-  // Set output pins for each PWM channel
-  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_PLUS,  PWM_PIN_PH_B_PLUS);
-  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_MINUS, PWM_PIN_PH_B_MINUS);
-  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_PLUS,  PWM_PIN_PH_A_PLUS);
-  PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_MINUS, PWM_PIN_PH_A_MINUS);
+    // Set output pins for each PWM channel
+    PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_PLUS,  PWM_PIN_PH_B_PLUS);
+    PWMSetup_MapChannelToOutputPin(PWM_CH_PH_B_MINUS, PWM_PIN_PH_B_MINUS);
+    PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_PLUS,  PWM_PIN_PH_A_PLUS);
+    PWMSetup_MapChannelToOutputPin(PWM_CH_PH_A_MINUS, PWM_PIN_PH_A_MINUS);
+  }
+
 
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
@@ -342,6 +342,12 @@ void handleHalfStep( void ) {
   PH_B_PLUS = halfStepSequence[stepIndex][2];
   PH_B_MINUS = halfStepSequence[stepIndex][3];
 
+  DB_printf("PHASE_A+: %d", PH_A_PLUS);
+  DB_printf("PHASE_A-: %d", PH_A_MINUS);
+  DB_printf("PHASE_B+: %d", PH_B_PLUS);
+  DB_printf("PHASE_B-: %d", PH_B_MINUS);
+
+
   // Get size of sequence
   uint8_t sizeOfSequence = sizeof(halfStepSequence) / sizeof(halfStepSequence[0]);
   
@@ -365,10 +371,10 @@ void handleHalfStep( void ) {
 void handleMicroStep( void ) {
 
   // Set the PWM according to stepIndex
-  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][0], PWM_CH_PH_B_PLUS);
-  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][1], PWM_CH_PH_B_MINUS);
-  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][2], PWM_CH_PH_A_PLUS);
-  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][3], PWM_CH_PH_A_MINUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][0], PWM_CH_PH_A_PLUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][1], PWM_CH_PH_A_MINUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][2], PWM_CH_PH_B_PLUS);
+  PWMOperate_SetDutyOnChannel(microStepSequence[stepIndex][3], PWM_CH_PH_B_MINUS);
 
   // Get size of sequence
   uint8_t sizeOfSequence = sizeof(microStepSequence) / sizeof(microStepSequence[0]);
