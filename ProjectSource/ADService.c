@@ -15,7 +15,8 @@
  When           Who     What/Why
  -------------- ---     --------
  01/16/12 09:58 jec      began conversion from TemplateFSM.c
- 01/13/26 21:50 DA       start of file. pseudo code to first draft
+ 01/13/26 21:50 DA       start of file for lab5. pseudo code to first draft
+ 01/20/26 23:00 DA       adaptation to lab6 (PWM and DC motor driving)
 ****************************************************************************/
 /*----------------------------- Include Files -----------------------------*/
 /* include header files for this state machine as well as any machines at the
@@ -28,32 +29,23 @@
 #include "dbprintf.h"
 
 /*----------------------------- Module Defines ----------------------------*/
-#define AD_TIMER_PERIOD 20    // [ms], AD timer period (20ms = 50Hz)
+#define AD_TIMER_PERIOD 100   // [ms], AD timer period (100ms = 10Hz)
 #define POT_PIN (1 << 4)      // pot data pin (RB2 = AN4, so set 4th bit to 1)
 #define POT_RANGE 1024        // Pot value range
-/*
-DRIVETYPE: (change in StepServiceX.c and ADService.c)
-  1 = full step drive
-  2 = wave drive
-  3 = half step drive
-  4 = micro-step drive
-*/
-#define DRIVETYPE 4     // Change based on comment above
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
    relevant to the behavior of this service
 */
-uint32_t getStepInterval( void );
+uint32_t getDutyCycle( void );
 
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-static uint32_t currentStepInterval = 10;// [ms], StepTimer Period (set random start val)
-uint32_t resultsArray[1];                // An array to store ADC_MultiRead vals
-uint32_t maxInterval = 100;
-uint32_t minIntervalList[4] = {4, 6, 2, 6}; // Min intervals for each drivetype
+static uint8_t currentDutyCycle = 0; // [% out of 100]
+uint32_t resultsArray[1];            // An array to store ADC_MultiRead vals
+
 // Results array should be size = number of analog channels
 
 /*------------------------------ Module Code ------------------------------*/
@@ -88,21 +80,17 @@ bool InitADService(uint8_t Priority)
   ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
 
   // Set pins to digital/analog
-  ANSELAbits.ANSA0 = 0;     // RA0 to digital (stepper direction pin)
+  ANSELAbits.ANSA0 = 0;     // RA0 to digital (motor direction pin)
   ANSELBbits.ANSB2 = 1;     // RB2 (AN4) to analog (pot data pin)
-  ANSELBbits.ANSB15 = 0;    // RB15 to digital (stepper phase B)
-  // ANSELBbits.ANSB8 = 0;     // RB8 to digital (stepper phase B)
-  // ANSELBbits.ANSB10 = 0;    // RB10 to digital (stepper phase A)
-  ANSELBbits.ANSB13 = 0;    // RB13 to digital (stepper phase A)
+  ANSELBbits.ANSB3 = 0;     // RB3 to digital (encoder A pin)
+  ANSELBbits.ANSB15 = 0;    // RB15 to digital (encoder B pin)
+  // ANSELBbits.ANSB8 = 0;     // RB8 to digital (Motor DC pin)
 
   // Set pins to input/output
-  TRISAbits.TRISA0 =  1;    // RA0 to input (stepper direction)
-  TRISBbits.TRISB2 =  1;    // RB2 to input (pot data)
-  TRISBbits.TRISB15 = 0;    // RB15 to output (stepper phase B)
-  TRISBbits.TRISB8 =  0;    // RB8 to output (stepper phase B)
-  TRISBbits.TRISB10 = 0;    // RB10 to output (stepper phase A)
-  TRISBbits.TRISB13 = 0;    // RB13 to output (stepper phase A)
-
+  TRISAbits.TRISA0 =  1;    // RA0 to input (motor direction pin)
+  TRISBbits.TRISB2 =  1;    // RB2 to input (pot data pin)
+  TRISBbits.TRISB3 =  1;    // RB3 to input (encoder A pin)
+  TRISBbits.TRISB15 = 0;    // RB15 to output (encoder B pin)
 
   // Start AD Timer to keep track of potentiometer polling frequency
   ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
@@ -178,16 +166,14 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     ADC_MultiRead(resultsArray);
     
     // Scale signal to set time interval between steps
-    // currentStepInterval = 200 * (resultsArray[0] + 1) / (POT_RANGE - 1);
-    // Change the interval depending on the drivetype
-    uint32_t minInterval = minIntervalList[DRIVETYPE - 1];
-    currentStepInterval = minInterval + ((maxInterval - minInterval) * resultsArray[0]) / (POT_RANGE * 0.90);
+    // currentStepInterval = minInterval + ((maxInterval - minInterval) * resultsArray[0]) / (POT_RANGE * 0.90);
+    currentDutyCycle = resultsArray[0] * 100 / POT_RANGE;   // 100% Duty Cycle is max
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
     // Debug print statement
-    DB_printf("CurrentStepInterval (pot scaled): %d \n", currentStepInterval);
+    DB_printf("Current Duty Cycle (pot scaled): %d \n", currentDutyCycle);
   }
 
   return ReturnEvent;
@@ -198,12 +184,12 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
  ***************************************************************************/
 
 /*
-Name: getStepInterval()
-Function: Public function to share information with StepServiceX.
-          Doesn't do anything this time, but lets you call getStepInterval
+Name: getDutyCycle()
+Function: Public function to share information with other services.
+          Doesn't do anything this time, but lets you call getDutyCycle
 */
-uint32_t getStepInterval( void ) {
-  return currentStepInterval;
+uint32_t getDutyCycle( void ) {
+  return currentDutyCycle;
 }
 
 /*------------------------------- Footnotes -------------------------------*/

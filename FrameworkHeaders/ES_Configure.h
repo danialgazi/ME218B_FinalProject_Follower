@@ -70,11 +70,11 @@
 // These are the definitions for Service 2
 #if NUM_SERVICES > 2
 // the header file with the public function prototypes
-#define SERV_2_HEADER "StepServiceX.h"
+#define SERV_2_HEADER "PWMService.h"
 // the name of the Init function
-#define SERV_2_INIT InitStepServiceX
+#define SERV_2_INIT InitPWMService
 // the name of the run function
-#define SERV_2_RUN RunStepServiceX
+#define SERV_2_RUN RunPWMService
 // How big should this services Queue be?
 #define SERV_2_QUEUE_SIZE 3
 #endif
@@ -307,10 +307,10 @@ typedef enum
 #define TIMER_UNUSED ((pPostFunc)0)
 #define TIMER0_RESP_FUNC PostADService        // AD (analog/digital) Timer
 #define TIMER1_RESP_FUNC PostStepServiceX     // Stepper Motor Step Timer
-#define TIMER2_RESP_FUNC PostStepServiceX     // Stepper Phase B+
-#define TIMER3_RESP_FUNC PostStepServiceX     // Stepper Phase B-
-#define TIMER4_RESP_FUNC PostStepServiceX     // Stepper Phase A+
-#define TIMER5_RESP_FUNC PostStepServiceX     // Stepper Phase A-
+#define TIMER2_RESP_FUNC TIMER_UNUSED
+#define TIMER3_RESP_FUNC TIMER_UNUSED
+#define TIMER4_RESP_FUNC TIMER_UNUSED 
+#define TIMER5_RESP_FUNC TIMER_UNUSED  
 #define TIMER6_RESP_FUNC TIMER_UNUSED
 #define TIMER7_RESP_FUNC TIMER_UNUSED
 #define TIMER8_RESP_FUNC TIMER_UNUSED
@@ -332,11 +332,5 @@ typedef enum
 #define SERVICE0_TIMER      15
 #define AD_TIMER            0
 #define STEP_TIMER          1
-// #define PWM_TIMER_B_PLUS    2
-// #define PWM_TIMER_B_MINUS   3
-// #define PWM_TIMER_A_PLUS    4
-// #define PWM_TIMER_A_MINUS   5
-
-
 
 #endif /* ES_CONFIGURE_H */
