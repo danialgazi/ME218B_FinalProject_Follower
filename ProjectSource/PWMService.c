@@ -24,8 +24,13 @@
 #include "ES_Configure.h"
 #include "ES_Framework.h"
 #include "PWMService.h"
+#include "ADService.h"
 
 /*----------------------------- Module Defines ----------------------------*/
+#define PRESCALER 0b011 // 1:8 (used to divide PB Clock by 8)
+#define POT_RANGE 1023  // potentiometer value range
+#define PWM_TIMER_PERIOD 100  // [ms], PWM timer period (100ms = 10Hz)
+
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -63,6 +68,46 @@ bool InitPWMService(uint8_t Priority)
   /********************************************
    in here you write your initialization code
    *******************************************/
+  
+  // Timer Setup ****************************************
+  
+  // Start PWM Timer to check for next duty cycle value
+  ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
+
+  // Turn off Timer2
+  T2CONbits.ON = 0;
+
+  // Base Timer2 on PBClk / prescaler
+  T2CONbits.TCS = 0;           // use PBClk as clock source
+  T2CONbits.TCKPS = PRESCALER; // set the prescale value
+
+  // 1. Set PWM period by writing to the selected timer period register (PRy)
+  // f_pwm = f_pb / ((prescaler * (PRy + 1))
+  PR2 = 12499;    // based on prescaler = 8
+
+  // PWM Setup ******************************************
+  // PIN RB4 -> OC1 (DC Motor Pin 1)
+
+  // 5. Configure the Output Compare module for one of two PWM Operation modes
+  // Turn off OC system before changing anything
+  OC1CONbits.ON = 0;
+
+  // Output Compare Timer Select: set timer2 as default
+  OC1CONbits.OCTSEL = 0;
+
+  // Set PWM mode with no fault detect
+  OC1CONbits.OCM = 0b110;
+
+  // 2. Set the PWM duty cycle by writing to the OCxRS register.
+  OC1RS = 0;    // Repeating cycle, set to 0 initially
+  
+  // 3. Write to OCxR register with the initial duty cycle (just for first loop) 
+  OC1R = 0;     // Initial cycle, set to 0
+
+  // Turn PWM clocks back on
+  T2CONbits.ON = 1;  
+
+
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
   if (ES_PostToService(MyPriority, ThisEvent) == true)
@@ -121,6 +166,18 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
   /********************************************
    in here you write your service code
    *******************************************/
+
+  if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == PWM_TIMER) {
+    // Calculate new duty cycle
+    uint32_t newDutyCycle = (getPotVal() * (PR2 + 1)) / POT_RANGE;  // "HIGH time" in timer tick units
+    
+    // Set "HIGH time" of duty cycle
+    OC1RS = newDutyCycle;
+
+    // Reset timer
+    ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
+  }
+
   return ReturnEvent;
 }
 
