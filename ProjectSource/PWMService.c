@@ -25,6 +25,7 @@
 #include "ES_Framework.h"
 #include "PWMService.h"
 #include "ADService.h"
+#include <sys/attribs.h>  // For creating ISRs
 
 /*----------------------------- Module Defines ----------------------------*/
 #define PRESCALER 0b011       // 1:8 (used to divide PB Clock by 8)
