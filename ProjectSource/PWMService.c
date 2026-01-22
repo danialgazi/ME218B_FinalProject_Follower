@@ -30,8 +30,7 @@
 #define PRESCALER 0b011       // 1:8 (used to divide PB Clock by 8)
 #define POT_RANGE 1023        // potentiometer value range
 #define PWM_TIMER_PERIOD 100  // [ms], PWM timer period (100ms = 10Hz)
-#define PWM_CHANNEL_1 0b0101  // channel 1 (OC1)
-
+#define PWM_CHANNEL 0b0101    // PWM channel
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -83,50 +82,53 @@ bool InitPWMService(uint8_t Priority)
   TRISBbits.TRISB4 = 1;     // RB4 to output (encoder B pin)
   TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
   TRISBbits.TRISB15 = 1;    // RB15 to output (Motor DC pin)
+
+  // Set one of the motor DC pins to low, and the other pin will be PWMed
+  LATBbits.LATB15 = 0;
   
   // Timer Setup ****************************************
   
   // Start PWM Timer to check for next duty cycle value
   ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
 
-  // // Turn off Timer2
-  // T2CONbits.ON = 0;
+  // Turn off Timer2
+  T2CONbits.ON = 0;
 
-  // // Base Timer2 on PBClk / prescaler
-  // T2CONbits.TCS = 0;           // use PBClk as clock source
-  // T2CONbits.TCKPS = PRESCALER; // set the prescale value
+  // Base Timer2 on PBClk / prescaler
+  T2CONbits.TCS = 0;           // use PBClk as clock source
+  T2CONbits.TCKPS = PRESCALER; // set the prescale value
 
-  // // 1. Set PWM period by writing to the selected timer period register (PRy)
-  // // f_pwm = f_pb / ((prescaler * (PRy + 1))
-  // PR2 = 12499;    // based on prescaler = 8
+  // 1. Set PWM period by writing to the selected timer period register (PRy)
+  // f_pwm = f_pb / ((prescaler * (PRy + 1))
+  PR2 = 12499;    // based on prescaler = 8
 
-  // // PWM Setup ******************************************
-  // // PIN RB4 -> OC1 (DC Motor Pin 1)
+  // PWM Setup ******************************************
+  // PIN RB4 -> OC1 (DC Motor Pin 1)
 
-  // // 5. Configure the Output Compare module for one of two PWM Operation modes
-  // // Turn off OC system before changing anything
-  // OC1CONbits.ON = 0;
+  // 5. Configure the Output Compare module for one of two PWM Operation modes
+  // Turn off OC system before changing anything
+  OC2CONbits.ON = 0;
 
-  // // Output Compare Timer Select: set timer2 as default
-  // OC1CONbits.OCTSEL = 0;
+  // Output Compare Timer Select: set timer2 as default
+  OC2CONbits.OCTSEL = 0;
 
-  // // Set PWM mode with no fault detect
-  // OC1CONbits.OCM = 0b110;
+  // Set PWM mode with no fault detect
+  OC2CONbits.OCM = 0b110;
 
-  // // 2. Set the PWM duty cycle by writing to the OCxRS register.
-  // OC1RS = 0;    // Repeating cycle, set to 0 initially
+  // 2. Set the PWM duty cycle by writing to the OCxRS register.
+  OC2RS = 0;    // Repeating cycle, set to 0 initially
   
-  // // 3. Write to OCxR register with the initial duty cycle (just for first loop) 
-  // OC1R = 0;     // Initial cycle, set to 0
+  // 3. Write to OCxR register with the initial duty cycle (just for first loop) 
+  OC2R = 0;     // Initial cycle, set to 0
 
-  // // Map OC1 (channel 1) to the right pin
-  // RPB4Rbits.RPB4R = PWM_CHANNEL_1; 
+  // Map OC1 (channel 1) to the right pin
+  RPB8Rbits.RPB8R = PWM_CHANNEL; 
 
-  // // Turn PWM module back on
-  // OC1CONbits.ON = 1;
+  // Turn PWM module back on
+  OC2CONbits.ON = 1;
 
-  // // Turn PWM clocks back on
-  // T2CONbits.ON = 1;  
+  // Turn PWM clocks back on
+  T2CONbits.ON = 1;  
 
 
   // post the initial transition event
@@ -195,7 +197,7 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
     DB_printf("New Duty Cycle: %d\n", newDutyCycle);
     
     // Set "HIGH time" of duty cycle
-    OC1RS = newDutyCycle;
+    OC2RS = newDutyCycle;
 
     // Reset timer
     ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
