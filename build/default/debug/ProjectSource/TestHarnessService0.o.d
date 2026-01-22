@@ -1,6 +1,6 @@
 build/default/debug/ProjectSource/TestHarnessService0.o: \
  ProjectSource/TestHarnessService0.c \
- u:\dalgazi\lab5\projectheaders\testharnessservice0.h \
+ u:\dalgazi\lab6\projectheaders\testharnessservice0.h \
  FrameworkHeaders/ES_Events.h FrameworkHeaders/ES_Configure.h \
  FrameworkHeaders/ES_Port.h FrameworkHeaders/bitdefs.h \
  FrameworkHeaders/Bin_Const.h FrameworkHeaders/ES_Types.h \
@@ -11,7 +11,7 @@ build/default/debug/ProjectSource/TestHarnessService0.o: \
  FrameworkHeaders/ES_DeferRecall.h FrameworkHeaders/ES_Queue.h \
  FrameworkHeaders/terminal.h FrameworkHeaders/dbprintf.h
 
-u:\dalgazi\lab5\projectheaders\testharnessservice0.h:
+u:\dalgazi\lab6\projectheaders\testharnessservice0.h:
 
 FrameworkHeaders/ES_Events.h:
 

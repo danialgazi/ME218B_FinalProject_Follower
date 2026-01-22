@@ -79,21 +79,10 @@ bool InitADService(uint8_t Priority)
   ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
 
   // Set pins to digital/analog
-  ANSELAbits.ANSA0 = 0;     // RA0 to digital (motor direction pin)
   ANSELBbits.ANSB2 = 1;     // RB2 (AN4) to analog (pot data pin)
-  ANSELBbits.ANSB3 = 0;     // RB3 to digital (encoder A pin)
-  ANSELBbits.ANSB15 = 0;    // RB15 to digital (encoder B pin)
-  ANSELBbits.ANSB4 = 0;     // RB4 to digital (Motor DC pin)
-  // ANSELBbits.ANSB8 = 0;     // RB8 to digital (Motor DC pin)
 
   // Set pins to input/output
-  TRISAbits.TRISA0 =  0;    // RA0 to output (motor direction pin)
   TRISBbits.TRISB2 =  1;    // RB2 to input (pot data pin)
-  TRISBbits.TRISB3 =  1;    // RB3 to input (encoder A pin)
-  TRISBbits.TRISB15 = 0;    // RB15 to output (encoder B pin)
-  TRISBbits.TRISB4 = 0;     // RB4 to output (Motor DC pin)
-  TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
-
 
   // Start AD Timer to keep track of potentiometer polling frequency
   ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
@@ -174,7 +163,7 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
     // Debug print statement
-    DB_printf("Current Duty Cycle (pot scaled): %d \n", currentPotVal);
+    // DB_printf("Current Duty Cycle (pot scaled): %d \n", currentPotVal);
   }
 
   return ReturnEvent;
