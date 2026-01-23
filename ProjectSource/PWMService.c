@@ -72,15 +72,15 @@ bool InitPWMService(uint8_t Priority)
 
   // Set pins to digital/analog
   ANSELAbits.ANSA0 = 0;     // RA0 to digital (motor direction pin)
-  ANSELBbits.ANSB3 = 0;     // RB3 to digital (encoder A pin)
-  // ANSELBbits.ANSB4 = 0;     // RB4 to digital (encoder B pin)
+  ANSELBbits.ANSB9 = 0;     // RB9 to digital (encoder A pin)
+  ANSELBbits.ANSB10 = 0;    // RB10 to digital (encoder B pin)
   ANSELBbits.ANSB15 = 0;    // RB15 to digital (Motor DC pin)
   // ANSELBbits.ANSB8 = 0;     // RB8 to digital (Motor DC pin)
 
   // Set pins to input/output
   TRISAbits.TRISA0 =  0;    // RA0 to output (motor direction pin)
-  TRISBbits.TRISB3 =  1;    // RB3 to input (encoder A pin)
-  TRISBbits.TRISB4 = 1;     // RB4 to output (encoder B pin)
+  TRISBbits.TRISB9 =  1;    // RB9 to input (encoder A pin)
+  TRISBbits.TRISB10 = 1;    // RB10 to output (encoder B pin)
   TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
   TRISBbits.TRISB15 = 1;    // RB15 to output (Motor DC pin)
 
