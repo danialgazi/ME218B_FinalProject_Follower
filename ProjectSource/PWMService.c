@@ -26,6 +26,7 @@
 #include "PWMService.h"
 #include "ADService.h"
 #include <sys/attribs.h>  // For creating ISRs
+#include <xc.h>           // Also for interrupts
 
 /*----------------------------- Module Defines ----------------------------*/
 #define PRESCALER 0b011       // 1:8 (used to divide PB Clock by 8)
@@ -37,6 +38,7 @@
 /* prototypes for private functions for this service.They should be functions
    relevant to the behavior of this service
 */
+void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL3AUTO) EncoderPeriodHandler(void);
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
@@ -125,6 +127,22 @@ bool InitPWMService(uint8_t Priority)
   // Map OC1 (channel 1) to the right pin
   RPB8Rbits.RPB8R = PWM_CHANNEL; 
 
+  // **** Interrupt (Input compare module) setup ****
+
+  IC1CONbits.ON = 0;             // Disable input capture module before editing
+
+  INTCONbits.MVEC = 1;           // Multi-Vector Mode
+  IC1CONbits.ICM = 0b011;        // Count every rising edge
+  IC1CONbits.ICTMR = 1;          // Use Timer3 for edge counting
+  IPC0bits.IC1IP = 3;            // Set interrupt priority (1 = low, 7 = high), match ISR priority
+  IFS0CLR = _IFS0_IC1IF_MASK;    // Clear pending interrupts
+  IEC0bits.IC1IE = 1;            // Enable Input Capture 1 (IC1)
+  __builtin_enable_interrupts(); // Global enable
+
+  IC1CONbits.ON = 1;             // Enable input capture module after editing
+
+  // **** end interrupt setup ****
+
   // Turn PWM module back on
   OC2CONbits.ON = 1;
 
@@ -211,6 +229,14 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
 /***************************************************************************
  private functions
  ***************************************************************************/
+
+void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL3AUTO) EncoderPeriodHandler(void) {
+
+  IFS0CLR = _IFS0_IC1IF_MASK;    // Clear pending interrupts
+
+
+
+}
 
 /*------------------------------- Footnotes -------------------------------*/
 /*------------------------------ End of file ------------------------------*/
