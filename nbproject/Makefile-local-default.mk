@@ -30,14 +30,7 @@ DEP_GEN=${MP_JAVA_PATH}java -jar "/Applications/microchip/mplabx/v6.25/MPLAB X I
 MP_CC_DIR="/Applications/microchip/xc32/v5.00/bin"
 MP_CPPC_DIR="/Applications/microchip/xc32/v5.00/bin"
 # MP_BC_DIR is not defined
-<<<<<<< HEAD
 MP_AS_DIR="/Applications/microchip/xc32/v5.00/bin"
 MP_LD_DIR="/Applications/microchip/xc32/v5.00/bin"
 MP_AR_DIR="/Applications/microchip/xc32/v5.00/bin"
 DFP_DIR=/Users/danialgazi/.mchp_packs/Microchip/PIC32MX_DFP/1.4.243
-=======
-MP_AS_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
-MP_LD_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
-MP_AR_DIR="C:\Program Files\Microchip\xc32\v4.30\bin"
-DFP_DIR=C:/Users/dalgazi/.mchp_packs/Microchip/PIC32MX_DFP/1.4.243
->>>>>>> 0e42a230a6d97869a3091906b6f1ee9d522f9877
