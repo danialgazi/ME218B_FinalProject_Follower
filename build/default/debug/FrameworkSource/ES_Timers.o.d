@@ -1,74 +1,49 @@
 build/default/debug/FrameworkSource/ES_Timers.o: \
  FrameworkSource/ES_Timers.c \
- u:\dalgazi\lab6\frameworkheaders\es_configure.h \
- u:\dalgazi\lab6\frameworkheaders\es_framework.h \
- u:\dalgazi\lab6\frameworkheaders\ES_Types.h \
- u:\dalgazi\lab6\frameworkheaders\ES_Port.h \
- u:\dalgazi\lab6\frameworkheaders\bitdefs.h \
- u:\dalgazi\lab6\frameworkheaders\Bin_Const.h \
- u:\dalgazi\lab6\frameworkheaders\terminal.h \
- u:\dalgazi\lab6\frameworkheaders\ES_Events.h \
- u:\dalgazi\lab6\frameworkheaders\ES_Configure.h \
- u:\dalgazi\lab6\frameworkheaders\ES_PostList.h \
- u:\dalgazi\lab6\frameworkheaders\ES_General.h \
- u:\dalgazi\lab6\frameworkheaders\ES_Timers.h \
- u:\dalgazi\lab6\frameworkheaders\es_serviceheaders.h \
+ FrameworkSource/../FrameworkHeaders/ES_Configure.h \
+ FrameworkSource/../FrameworkHeaders/ES_Framework.h \
+ FrameworkSource/../FrameworkHeaders/ES_Types.h \
+ FrameworkSource/../FrameworkHeaders/ES_Port.h \
+ FrameworkSource/../FrameworkHeaders/bitdefs.h \
+ FrameworkSource/../FrameworkHeaders/Bin_Const.h \
+ FrameworkSource/../FrameworkHeaders/terminal.h \
+ FrameworkSource/../FrameworkHeaders/ES_Events.h \
+ FrameworkSource/../FrameworkHeaders/ES_Configure.h \
+ FrameworkSource/../FrameworkHeaders/ES_PostList.h \
+ FrameworkSource/../FrameworkHeaders/ES_General.h \
+ FrameworkSource/../FrameworkHeaders/ES_Timers.h \
+ FrameworkSource/../FrameworkHeaders/ES_ServiceHeaders.h \
  ProjectHeaders/TestHarnessService0.h FrameworkHeaders/ES_Events.h \
  FrameworkHeaders/ES_Port.h ProjectHeaders/ADService.h \
  FrameworkHeaders/ES_Types.h ProjectHeaders/PWMService.h \
- u:\dalgazi\lab6\frameworkheaders\es_general.h \
- u:\dalgazi\lab6\frameworkheaders\es_events.h \
- u:\dalgazi\lab6\frameworkheaders\es_postlist.h \
- u:\dalgazi\lab6\frameworkheaders\es_lookuptables.h \
- u:\dalgazi\lab6\frameworkheaders\es_timers.h \
- u:\dalgazi\lab6\frameworkheaders\es_port.h
-
-u:\dalgazi\lab6\frameworkheaders\es_configure.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_framework.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_Types.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_Port.h:
-
-u:\dalgazi\lab6\frameworkheaders\bitdefs.h:
-
-u:\dalgazi\lab6\frameworkheaders\Bin_Const.h:
-
-u:\dalgazi\lab6\frameworkheaders\terminal.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_Events.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_Configure.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_PostList.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_General.h:
-
-u:\dalgazi\lab6\frameworkheaders\ES_Timers.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_serviceheaders.h:
-
+ FrameworkSource/../FrameworkHeaders/ES_General.h \
+ FrameworkSource/../FrameworkHeaders/ES_Events.h \
+ FrameworkSource/../FrameworkHeaders/ES_PostList.h \
+ FrameworkSource/../FrameworkHeaders/ES_LookupTables.h \
+ FrameworkSource/../FrameworkHeaders/ES_Timers.h \
+ FrameworkSource/../FrameworkHeaders/ES_Port.h
+FrameworkSource/../FrameworkHeaders/ES_Configure.h:
+FrameworkSource/../FrameworkHeaders/ES_Framework.h:
+FrameworkSource/../FrameworkHeaders/ES_Types.h:
+FrameworkSource/../FrameworkHeaders/ES_Port.h:
+FrameworkSource/../FrameworkHeaders/bitdefs.h:
+FrameworkSource/../FrameworkHeaders/Bin_Const.h:
+FrameworkSource/../FrameworkHeaders/terminal.h:
+FrameworkSource/../FrameworkHeaders/ES_Events.h:
+FrameworkSource/../FrameworkHeaders/ES_Configure.h:
+FrameworkSource/../FrameworkHeaders/ES_PostList.h:
+FrameworkSource/../FrameworkHeaders/ES_General.h:
+FrameworkSource/../FrameworkHeaders/ES_Timers.h:
+FrameworkSource/../FrameworkHeaders/ES_ServiceHeaders.h:
 ProjectHeaders/TestHarnessService0.h:
-
 FrameworkHeaders/ES_Events.h:
-
 FrameworkHeaders/ES_Port.h:
-
 ProjectHeaders/ADService.h:
-
 FrameworkHeaders/ES_Types.h:
-
 ProjectHeaders/PWMService.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_general.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_events.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_postlist.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_lookuptables.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_timers.h:
-
-u:\dalgazi\lab6\frameworkheaders\es_port.h:
+FrameworkSource/../FrameworkHeaders/ES_General.h:
+FrameworkSource/../FrameworkHeaders/ES_Events.h:
+FrameworkSource/../FrameworkHeaders/ES_PostList.h:
+FrameworkSource/../FrameworkHeaders/ES_LookupTables.h:
+FrameworkSource/../FrameworkHeaders/ES_Timers.h:
+FrameworkSource/../FrameworkHeaders/ES_Port.h:
