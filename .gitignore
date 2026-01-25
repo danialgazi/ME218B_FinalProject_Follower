@@ -48,3 +48,12 @@ Thumbs.db
 *.mov
 *.wmv
 
+
+build/
+dist/
+debug/
+nbproject/
+*.o
+*.d
+*.elf
+*.hex
