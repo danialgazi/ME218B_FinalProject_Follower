@@ -76,17 +76,17 @@ bool InitPWMService(uint8_t Priority)
 
   // Set pins to digital/analog
   ANSELAbits.ANSA0 = 0;     // RA0 to digital (motor direction pin)
-//  ANSELBbits.ANSB9 = 0;     // RB9 to digital (encoder A pin)
-//  ANSELBbits.ANSB10 = 0;    // RB10 to digital (encoder B pin)
+//  ANSELBbits.ANSB9 = 0;   // RB9 to digital (encoder A pin)
+//  ANSELBbits.ANSB10 = 0;  // RB10 to digital (encoder B pin)
   ANSELBbits.ANSB15 = 0;    // RB15 to digital (Motor DC pin)
-  // ANSELBbits.ANSB8 = 0;     // RB8 to digital (Motor DC pin)
+  // ANSELBbits.ANSB8 = 0;  // RB8 to digital (Motor DC pin)
 
   // Set pins to input/output
   TRISAbits.TRISA0 =  0;    // RA0 to output (motor direction pin)
-  TRISBbits.TRISB9 =  1;    // RB9 to input (encoder A pin)
-  TRISBbits.TRISB10 = 1;    // RB10 to output (encoder B pin)
+  TRISBbits.TRISB9 =  0;    // RB9 to output (encoder A pin)
+  TRISBbits.TRISB10 = 0;    // RB10 to output (encoder B pin)
   TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
-  TRISBbits.TRISB15 = 1;    // RB15 to output (Motor DC pin)
+  TRISBbits.TRISB15 = 0;    // RB15 to output (Motor DC pin)
 
   // Set one of the motor DC pins to low, and the other pin will be PWMed
   LATBbits.LATB15 = 0;
@@ -134,7 +134,7 @@ bool InitPWMService(uint8_t Priority)
   // 3. Write to OCxR register with the initial duty cycle (just for first loop) 
   OC2R = 0;     // Initial cycle, set to 0
 
-  // Map OC1 (channel 1) to the right pin
+  // Map OC1 (channel 1) to the correct pin
   RPB8Rbits.RPB8R = PWM_CHANNEL; 
 
   // **** Interrupt (Input compare module) setup ****
@@ -143,13 +143,17 @@ bool InitPWMService(uint8_t Priority)
 
   INTCONbits.MVEC = 1;           // Multi-Vector Mode
   IC2CONbits.ICM = 0b011;        // Count every rising edge
-  IC2CONbits.ICTMR = 1;          // Use Timer3 for edge counting
-  IPC0bits.IC1IP = 3;            // Set interrupt priority (1 = low, 7 = high), match ISR priority
-  IFS2CLR = _IFS0_IC1IF_MASK;    // Clear pending interrupts
-  IEC2bits.IC1IE = 1;            // Enable Input Capture 2 (IC2)
+  IC2CONbits.ICTMR = 0;          // Use Timer3 for edge counting
+  IPC2bits.IC2IP = 3;            // Set interrupt priority (1 = low, 7 = high), match ISR priority
+  IPC2bits.IC2IS = 0;            // Set interrupt sub priority
+  IFS0CLR = _IFS0_IC2IF_MASK;    // Clear pending interrupts
+  IEC0bits.IC2IE = 1;            // Enable Input Capture 2 (IC2)
+  IC2Rbits.IC2R =  0b0100;       // Map Encoder A pin (RPB9) to Input Capture 2
+
   __builtin_enable_interrupts(); // Global enable
 
-  IC1CONbits.ON = 1;             // Enable input capture module after editing
+  IC2CONbits.ON = 1;             // Enable input capture module after editing
+
 
   // **** end interrupt setup ****
 
@@ -241,9 +245,9 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
  private functions
  ***************************************************************************/
 
-void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL3AUTO) EncoderPeriodHandler(void) {
+void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL3AUTO) EncoderPeriodHandler(void) {
 
-  IFS0CLR = _IFS0_IC1IF_MASK;    // Clear pending interrupts
+  IFS0CLR = _IFS0_IC2IF_MASK;    // Clear pending interrupts
 
   DB_printf("ISR TRIGGERED");
 

@@ -6,7 +6,8 @@ build/default/debug/ProjectSource/PWMService.o: \
  FrameworkHeaders/ES_Events.h FrameworkHeaders/ES_Configure.h \
  FrameworkHeaders/ES_PostList.h FrameworkHeaders/ES_General.h \
  FrameworkHeaders/ES_Timers.h ProjectHeaders/PWMService.h \
- FrameworkHeaders/ES_Types.h ProjectHeaders/ADService.h
+ FrameworkHeaders/ES_Types.h ProjectHeaders/ADService.h \
+ FrameworkHeaders/dbprintf.h
 
 FrameworkHeaders/ES_Configure.h:
 
@@ -37,3 +38,5 @@ ProjectHeaders/PWMService.h:
 FrameworkHeaders/ES_Types.h:
 
 ProjectHeaders/ADService.h:
+
+FrameworkHeaders/dbprintf.h:
