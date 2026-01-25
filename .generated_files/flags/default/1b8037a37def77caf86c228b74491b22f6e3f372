@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:.generated_files/flags/default/1b8037a37def77caf86c228b74491b22f6e3f372
  $(MP_EXTRA_CC_PRE) -g -D__DEBUG   -fframe-base-loclist  -x c -c -mprocessor=$(MP_PROCESSOR_OPTION)  -I"FrameworkHeaders" -I"ProjectHeaders" -fno-common   -DXPRJ_default=$(CND_CONF)    $(COMPARISON_BUILD)  -mdfp="${DFP_DIR}"  /Users/danialgazi/Desktop/Stanford/Year 6 - Post-Tesla Quarters/ME 218 - Mechatronics/ME218 Repositories/lab6/ProjectSource/main.c
+========
+ $(MP_EXTRA_CC_PRE) -g -D__DEBUG   -fframe-base-loclist  -x c -c -mprocessor=$(MP_PROCESSOR_OPTION)  -I"FrameworkHeaders" -I"ProjectHeaders" -fno-common   -DXPRJ_default=$(CND_CONF)    $(COMPARISON_BUILD)  -mdfp="${DFP_DIR}"  U:\dalgazi\Lab6\ProjectSource\main.c
+>>>>>>>> 0e42a230a6d97869a3091906b6f1ee9d522f9877:.generated_files/flags/default/1b9a63f264c044cb3cb109d7446e51932468263a
