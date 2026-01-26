@@ -45,6 +45,10 @@ void EncoderPeriodHandler(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
+volatile uint16_t encoderCount = 0;
+volatile uint16_t encoderEdgeTime = 0;
+volatile uint16_t prevEncoderEdgeTime = 0;
+volatile uint16_t encoderPeriod = 0;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -67,6 +71,7 @@ static uint8_t MyPriority;
 ****************************************************************************/
 bool InitPWMService(uint8_t Priority)
 {
+  // DDPCONbits.JTAGEN = 0;  // *** RB10 and RB11 need this disabled to work
   ES_Event_t ThisEvent;
 
   MyPriority = Priority;
@@ -83,8 +88,8 @@ bool InitPWMService(uint8_t Priority)
 
   // Set pins to input/output
   TRISAbits.TRISA0 =  0;    // RA0 to output (motor direction pin)
-  TRISBbits.TRISB9 =  0;    // RB9 to output (encoder A pin)
-  TRISBbits.TRISB10 = 0;    // RB10 to output (encoder B pin)
+  TRISBbits.TRISB9 =  1;    // RB9 to input (encoder A pin)
+  TRISBbits.TRISB10 = 1;    // RB10 to input (encoder B pin)
   TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
   TRISBbits.TRISB15 = 0;    // RB15 to output (Motor DC pin)
 
@@ -228,7 +233,8 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
     // Calculate new duty cycle
     uint32_t newDutyCycle = (getPotVal() * (PR2 + 1)) / POT_RANGE;  // "HIGH time" in timer tick units
 
-    DB_printf("New Duty Cycle: %d\n", newDutyCycle);
+    // DB_printf("New Duty Cycle: %d\n", newDutyCycle);
+    DB_printf("Encoder Period: %d\n", encoderPeriod);
     
     // Set "HIGH time" of duty cycle
     OC2RS = newDutyCycle;
@@ -245,13 +251,20 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
  private functions
  ***************************************************************************/
 
+/*
+Name: EncoderPeriodHandler
+Function: ISR for DC motor encoder period calculations.
+Params: None
+Outputs: None
+*/
 void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL3AUTO) EncoderPeriodHandler(void) {
 
-  IFS0CLR = _IFS0_IC2IF_MASK;    // Clear pending interrupts
+  uint32_t encoderEdgeTime = IC2BUF;  // Read the buffer to clear it
 
-  DB_printf("ISR TRIGGERED");
+  encoderPeriod = encoderEdgeTime - prevEncoderEdgeTime;    // Calc the encoder period
 
-
+  prevEncoderEdgeTime = encoderEdgeTime;  // Reset previous to current
+  IFS0CLR = _IFS0_IC2IF_MASK;             // Clear pending interrupts
 }
 
 /*------------------------------- Footnotes -------------------------------*/
