@@ -35,12 +35,29 @@
 #define POT_RANGE 1023        // potentiometer value range
 #define PWM_TIMER_PERIOD 100  // [ms], PWM timer period (100ms = 10Hz)
 #define PWM_CHANNEL 0b0101    // PWM channel
+#define ENC_MIN_PERIOD 370    // Encoder Min period (found empirically)
+#define ENC_MAX_PERIOD 3000   // Encoder Max period (found empirically)
+#define NUM_LEDS       8      // Number of LEDs in bar graph
+
+// LEDs
+#define LED1 LATBbits.LATB3
+#define LED2 LATBbits.LATB4
+#define LED3 LATBbits.LATB5
+#define LED4 LATBbits.LATB11
+#define LED5 LATBbits.LATB12
+#define LED6 LATBbits.LATB13
+#define LED7 LATBbits.LATB14
+#define LED8 LATAbits.LATA1
+
+
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
    relevant to the behavior of this service
 */
 void EncoderPeriodHandler(void);
+// void TurnOnLED(uint8_t ledIndex);
+// void TurnOffLED(uint8_t ledIndex);
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
@@ -49,6 +66,7 @@ volatile uint16_t encoderCount = 0;
 volatile uint16_t encoderEdgeTime = 0;
 volatile uint16_t prevEncoderEdgeTime = 0;
 volatile uint16_t encoderPeriod = 0;
+uint8_t numLEDsOn = 0;
 
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -71,7 +89,7 @@ volatile uint16_t encoderPeriod = 0;
 ****************************************************************************/
 bool InitPWMService(uint8_t Priority)
 {
-  // DDPCONbits.JTAGEN = 0;  // *** RB10 and RB11 need this disabled to work
+  DDPCONbits.JTAGEN = 0;  // *** RB10 and RB11 need this disabled to work
   ES_Event_t ThisEvent;
 
   MyPriority = Priority;
@@ -85,13 +103,43 @@ bool InitPWMService(uint8_t Priority)
 //  ANSELBbits.ANSB10 = 0;  // RB10 to digital (encoder B pin)
   ANSELBbits.ANSB15 = 0;    // RB15 to digital (Motor DC pin)
   // ANSELBbits.ANSB8 = 0;  // RB8 to digital (Motor DC pin)
+  ANSELBbits.ANSB3 = 0;     // RB3 to digital  (LED 1)
+//  ANSELBbits.ANSB4 = 0;     // RB4 to digital  (LED 2)
+//  ANSELBbits.ANSB5 = 0;     // RB5 to digital  (LED 3)
+//  ANSELBbits.ANSB11 = 0;    // RB11 to digital (LED 4)
+  ANSELBbits.ANSB12 = 0;    // RB12 to digital (LED 5)
+  ANSELBbits.ANSB13 = 0;    // RB13 to digital (LED 6)
+  ANSELBbits.ANSB14 = 0;    // RB14 to digital (LED 7)
+  ANSELAbits.ANSA1 = 0;     // RA1 to digital  (LED 8)
+
+
 
   // Set pins to input/output
   TRISAbits.TRISA0 =  0;    // RA0 to output (motor direction pin)
   TRISBbits.TRISB9 =  1;    // RB9 to input (encoder A pin)
   TRISBbits.TRISB10 = 1;    // RB10 to input (encoder B pin)
   TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
-  TRISBbits.TRISB15 = 0;    // RB15 to output (Motor DC pin)
+  TRISBbits.TRISB3 = 0;     // RB3 to output  (LED 1)
+  TRISBbits.TRISB4 = 0;     // RB4 to output  (LED 2)
+  TRISBbits.TRISB5 = 0;     // RB5 to output  (LED 3)
+  TRISBbits.TRISB11 = 0;    // RB11 to output (LED 4)
+  TRISBbits.TRISB12 = 0;    // RB12 to output (LED 5)
+  TRISBbits.TRISB13 = 0;    // RB13 to output (LED 6)
+  TRISBbits.TRISB14 = 0;    // RB14 to output (LED 7)
+  TRISAbits.TRISA1 = 0;     // RA1 to output  (LED 8)
+
+
+  // Extreme test
+  LED1 = 1; //not working
+  LED2 = 1;
+  LED3 = 1; //not working
+  LED4 = 1;
+  LED5 = 1;
+  LED6 = 1; //not working
+  LED7 = 1;
+  LED8 = 1;
+  while(true);
+
 
   // Set one of the motor DC pins to low, and the other pin will be PWMed
   LATBbits.LATB15 = 0;
@@ -170,6 +218,18 @@ bool InitPWMService(uint8_t Priority)
   T3CONbits.ON = 1;   // Encoder clock
 
 
+  // TEST INDIVIDUAL LEDS
+  // LATACLR = 0xFFFF;
+  // LATBCLR = 0xFFFF;
+  // LATBSET = 0x0008;
+
+
+
+
+  
+
+
+
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
   if (ES_PostToService(MyPriority, ThisEvent) == true)
@@ -233,15 +293,48 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
     // Calculate new duty cycle
     uint32_t newDutyCycle = (getPotVal() * (PR2 + 1)) / POT_RANGE;  // "HIGH time" in timer tick units
 
+    // ***** CRITICAL REGION *****
+    // Keep encoder value from changing while we're using it
+    __builtin_disable_interrupts(); // Global disable
+    uint16_t currentEncoderPeriod = encoderPeriod;
+    __builtin_enable_interrupts();
+    // ***** END CRITICAL REGION *****
+
     // DB_printf("New Duty Cycle: %d\n", newDutyCycle);
-    DB_printf("Encoder Period: %d\n", encoderPeriod);
-    
+    // DB_printf("Encoder Period: %d\n", encoderPeriod);
+
+    // Set the LED bars according to encoder period length
+    // 8 = max speed (encoder period small), 1 = min speed (enc period large)
+    numLEDsOn = (NUM_LEDS - 1) * currentEncoderPeriod / (ENC_MAX_PERIOD - ENC_MIN_PERIOD);
+    if (numLEDsOn > NUM_LEDS) numLEDsOn = NUM_LEDS;   // Never exceed actual number of LEDS available
+    if (numLEDsOn < 1) numLEDsOn = 1;                 // Never go below 1 LED on
+
+    DB_printf("NUM LEDS ON: %d\n", numLEDsOn);
+
+    // Set the LEDs
+    LED1 = (numLEDsOn >= 1);
+    LED2 = (numLEDsOn >= 2);
+    LED3 = (numLEDsOn >= 3);
+    LED4 = (numLEDsOn >= 4);
+    LED5 = (numLEDsOn >= 5);
+    LED6 = (numLEDsOn >= 6);
+    LED7 = (numLEDsOn >= 7);
+    LED8 = (numLEDsOn >= 8);
+
+    // // for (uint8_t i = 1; i <= NUM_LEDS; i++) {
+    // //   if (i <= numLEDsOn) {
+    // //     TurnOnLED(i);
+    // //   } else {
+    // //     TurnOffLED(i);
+    // //   }
+    // // }
+
+
     // Set "HIGH time" of duty cycle
     OC2RS = newDutyCycle;
 
     // Reset timer
     ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
-    
   }
 
   return ReturnEvent;
@@ -266,6 +359,45 @@ void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL3AUTO) EncoderPeriodHandler(void) {
   prevEncoderEdgeTime = encoderEdgeTime;  // Reset previous to current
   IFS0CLR = _IFS0_IC2IF_MASK;             // Clear pending interrupts
 }
+
+
+// /*
+// Name: turnOnLED
+// Function: Takes in index of an LED to turn on, and turns it on
+// Params: LED index
+// Outputs: None
+// */
+// void TurnOnLED(uint8_t ledIndex) {
+//   switch(ledIndex) {
+//     case 1: LED1 = 1; break;    // LED 1
+//     case 2: LED2 = 1; break;    // LED 2
+//     case 3: LED3 = 1; break;    // LED 3
+//     case 4: LED4 = 1; break;    // LED 4
+//     case 5: LED5 = 1; break;    // LED 5
+//     case 6: LED6 = 1; break;    // LED 6
+//     case 7: LED7 = 1; break;    // LED 7
+//     case 8: LED8 = 1; break;    // LED 8
+//   }
+// }
+
+// /*
+// Name: turnOffLED
+// Function: Takes in index of an LED to turn off, and turns it off
+// Params: LED index
+// Outputs: None
+// */
+// void TurnOffLED(uint8_t ledIndex) {
+//   switch(ledIndex) {
+//     case 1: LED1 = 0; break;    // LED 1
+//     case 2: LED2 = 0; break;    // LED 2
+//     case 3: LED3 = 0; break;    // LED 3
+//     case 4: LED4 = 0; break;    // LED 4
+//     case 5: LED5 = 0; break;    // LED 5
+//     case 6: LED6 = 0; break;    // LED 6
+//     case 7: LED7 = 0; break;    // LED 7
+//     case 8: LED8 = 0; break;    // LED 8
+//   }
+// }
 
 /*------------------------------- Footnotes -------------------------------*/
 /*------------------------------ End of file ------------------------------*/
