@@ -129,16 +129,16 @@ bool InitPWMService(uint8_t Priority)
   TRISAbits.TRISA1 = 0;     // RA1 to output  (LED 8)
 
 
-  // Extreme test
-  LED1 = 1; //not working
-  LED2 = 1;
-  LED3 = 1; //not working
-  LED4 = 1;
-  LED5 = 1;
-  LED6 = 1; //not working
-  LED7 = 1;
-  LED8 = 1;
-  while(true);
+  // // Extreme test
+  // LED1 = 1; //not working
+  // LED2 = 1;
+  // LED3 = 1; //not working
+  // LED4 = 1;
+  // LED5 = 1;
+  // LED6 = 1; //not working
+  // LED7 = 1;
+  // LED8 = 1;
+  // while(true);
 
 
   // Set one of the motor DC pins to low, and the other pin will be PWMed
