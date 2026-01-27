@@ -284,6 +284,10 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
     // Calculate new duty cycle
     uint32_t newDutyCycle = (getPotVal() * (PR2 + 1)) / POT_RANGE;  // "HIGH time" in timer tick units
 
+    // // Part 3: Manually increment duty cycle
+    // PR2 = 249;
+    // uint32_t newDutyCycle = (PR2+1) * 65 / 100;
+
     // ***** CRITICAL REGION *****
     // Keep encoder value from changing while we're using it
     __builtin_disable_interrupts(); // Global disable
