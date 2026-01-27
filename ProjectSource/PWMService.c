@@ -296,9 +296,9 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
 
     // Set the LED bars according to encoder period length
     // 8 = max speed (encoder period small), 1 = min speed (enc period large)
-    LATAbits.LATA2 = 1;   // Send pulse to calculate runtime
+    // LATAbits.LATA2 = 1;   // Send pulse to calculate runtime
     numLEDsOn = (NUM_LEDS - 1) * currentEncoderPeriod / (ENC_MAX_PERIOD - ENC_MIN_PERIOD);
-    LATAbits.LATA2 = 0;   // End pulse to calculate runtime
+    // LATAbits.LATA2 = 0;   // End pulse to calculate runtime
 
     if (numLEDsOn > NUM_LEDS) numLEDsOn = NUM_LEDS;   // Never exceed actual number of LEDS available
     if (numLEDsOn < 1) numLEDsOn = 1;                 // Never go below 1 LED on
@@ -319,7 +319,9 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
     OC2RS = newDutyCycle;
 
     // Part 2.4: Print out Motor RPM
+    // LATAbits.LATA2 = 1;   // Send pulse to calculate runtime (part 2.5)
     DB_printf("RPM: %d\n", GetMotorRPM(currentEncoderPeriod));
+    // LATAbits.LATA2 = 0;   // End pulse to calculate runtime (part 2.5)
 
     // Reset timer
     ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
@@ -361,7 +363,10 @@ uint16_t GetMotorRPM(uint16_t encoderPeriod) {
   // Pre-calculate constants to avoid overflow
   // rpm = FREQ_PB_CLK * secToMinConversion / (prescaler * motor pulses per rev * gear ratio * encoder period);
   // rpm = 20000000 * 60 / (8 * 512 * 5.9) / encoderPeriod;
+
+  // LATAbits.LATA2 = 1;   // Part 2.5: Send pulse to calculate runtime
   uint16_t rpm = 49656UL / encoderPeriod; // Unsigned Long to avoid overflow
+  // LATAbits.LATA2 = 0;   // End pulse to calculate runtime
 
   return rpm;
 }
