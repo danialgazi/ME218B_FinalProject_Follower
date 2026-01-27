@@ -38,6 +38,8 @@
 #define ENC_MIN_PERIOD 370    // Encoder Min period (found empirically)
 #define ENC_MAX_PERIOD 3000   // Encoder Max period (found empirically)
 #define NUM_LEDS       8      // Number of LEDs in bar graph
+#define MOTOR_GEAR_RATIO 5.9  // Motor Gear reduction (5.9:1)
+#define MOTOR_PPR 512         // Motor pulses per rev
 
 // LEDs
 #define LED1 LATBbits.LATB3
@@ -56,14 +58,12 @@
    relevant to the behavior of this service
 */
 void EncoderPeriodHandler(void);
-// void TurnOnLED(uint8_t ledIndex);
-// void TurnOffLED(uint8_t ledIndex);
+uint16_t GetMotorRPM(uint16_t encoderPeriod);
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
 volatile uint16_t encoderCount = 0;
-volatile uint16_t encoderEdgeTime = 0;
 volatile uint16_t prevEncoderEdgeTime = 0;
 volatile uint16_t encoderPeriod = 0;
 uint8_t numLEDsOn = 0;
@@ -111,7 +111,7 @@ bool InitPWMService(uint8_t Priority)
   ANSELBbits.ANSB13 = 0;    // RB13 to digital (LED 6)
   ANSELBbits.ANSB14 = 0;    // RB14 to digital (LED 7)
   ANSELAbits.ANSA1 = 0;     // RA1 to digital  (LED 8)
-
+//  ANSELAbits.ANSA2 = 0;     // RA2 to digital (for measuring runtime, part 2.3)
 
 
   // Set pins to input/output
@@ -127,6 +127,7 @@ bool InitPWMService(uint8_t Priority)
   TRISBbits.TRISB13 = 0;    // RB13 to output (LED 6)
   TRISBbits.TRISB14 = 0;    // RB14 to output (LED 7)
   TRISAbits.TRISA1 = 0;     // RA1 to output  (LED 8)
+  TRISAbits.TRISA2 = 0;     // RA2 to output (for measuring runtime, part 2.3)
 
 
   // // Extreme test
@@ -143,6 +144,9 @@ bool InitPWMService(uint8_t Priority)
 
   // Set one of the motor DC pins to low, and the other pin will be PWMed
   LATBbits.LATB15 = 0;
+
+  // Use a pin for measuring math calculation runtime (part 2.3)
+  LATAbits.LATA2 = 0;
   
   // Timer Setup ****************************************
   
@@ -217,20 +221,7 @@ bool InitPWMService(uint8_t Priority)
   T2CONbits.ON = 1;   // PWM clock
   T3CONbits.ON = 1;   // Encoder clock
 
-
-  // TEST INDIVIDUAL LEDS
-  // LATACLR = 0xFFFF;
-  // LATBCLR = 0xFFFF;
-  // LATBSET = 0x0008;
-
-
-
-
-  
-
-
-
-  // post the initial transition event
+  // Post the initial transition event
   ThisEvent.EventType = ES_INIT;
   if (ES_PostToService(MyPriority, ThisEvent) == true)
   {
@@ -305,11 +296,14 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
 
     // Set the LED bars according to encoder period length
     // 8 = max speed (encoder period small), 1 = min speed (enc period large)
+    LATAbits.LATA2 = 1;   // Send pulse to calculate runtime
     numLEDsOn = (NUM_LEDS - 1) * currentEncoderPeriod / (ENC_MAX_PERIOD - ENC_MIN_PERIOD);
+    LATAbits.LATA2 = 0;   // End pulse to calculate runtime
+
     if (numLEDsOn > NUM_LEDS) numLEDsOn = NUM_LEDS;   // Never exceed actual number of LEDS available
     if (numLEDsOn < 1) numLEDsOn = 1;                 // Never go below 1 LED on
 
-    DB_printf("NUM LEDS ON: %d\n", numLEDsOn);
+    // DB_printf("NUM LEDS ON: %d\n", numLEDsOn);
 
     // Set the LEDs
     LED1 = (numLEDsOn >= 1);
@@ -321,17 +315,11 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
     LED7 = (numLEDsOn >= 7);
     LED8 = (numLEDsOn >= 8);
 
-    // // for (uint8_t i = 1; i <= NUM_LEDS; i++) {
-    // //   if (i <= numLEDsOn) {
-    // //     TurnOnLED(i);
-    // //   } else {
-    // //     TurnOffLED(i);
-    // //   }
-    // // }
-
-
     // Set "HIGH time" of duty cycle
     OC2RS = newDutyCycle;
+
+    // Part 2.4: Print out Motor RPM
+    DB_printf("RPM: %d\n", GetMotorRPM(currentEncoderPeriod));
 
     // Reset timer
     ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
@@ -360,44 +348,24 @@ void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL3AUTO) EncoderPeriodHandler(void) {
   IFS0CLR = _IFS0_IC2IF_MASK;             // Clear pending interrupts
 }
 
+/*
+Name: GetMotorRPM
+Function: Calculate motor RPM and return it.
+Params: None
+Outputs: Motor RPM
+*/
+uint16_t GetMotorRPM(uint16_t encoderPeriod) {
 
-// /*
-// Name: turnOnLED
-// Function: Takes in index of an LED to turn on, and turns it on
-// Params: LED index
-// Outputs: None
-// */
-// void TurnOnLED(uint8_t ledIndex) {
-//   switch(ledIndex) {
-//     case 1: LED1 = 1; break;    // LED 1
-//     case 2: LED2 = 1; break;    // LED 2
-//     case 3: LED3 = 1; break;    // LED 3
-//     case 4: LED4 = 1; break;    // LED 4
-//     case 5: LED5 = 1; break;    // LED 5
-//     case 6: LED6 = 1; break;    // LED 6
-//     case 7: LED7 = 1; break;    // LED 7
-//     case 8: LED8 = 1; break;    // LED 8
-//   }
-// }
+  if (encoderPeriod == 0) return 0;   // don't divide by zero
 
-// /*
-// Name: turnOffLED
-// Function: Takes in index of an LED to turn off, and turns it off
-// Params: LED index
-// Outputs: None
-// */
-// void TurnOffLED(uint8_t ledIndex) {
-//   switch(ledIndex) {
-//     case 1: LED1 = 0; break;    // LED 1
-//     case 2: LED2 = 0; break;    // LED 2
-//     case 3: LED3 = 0; break;    // LED 3
-//     case 4: LED4 = 0; break;    // LED 4
-//     case 5: LED5 = 0; break;    // LED 5
-//     case 6: LED6 = 0; break;    // LED 6
-//     case 7: LED7 = 0; break;    // LED 7
-//     case 8: LED8 = 0; break;    // LED 8
-//   }
-// }
+  // Pre-calculate constants to avoid overflow
+  // rpm = FREQ_PB_CLK * secToMinConversion / (prescaler * motor pulses per rev * gear ratio * encoder period);
+  // rpm = 20000000 * 60 / (8 * 512 * 5.9) / encoderPeriod;
+  uint16_t rpm = 49656UL / encoderPeriod; // Unsigned Long to avoid overflow
+
+  return rpm;
+}
+
 
 /*------------------------------- Footnotes -------------------------------*/
 /*------------------------------ End of file ------------------------------*/
