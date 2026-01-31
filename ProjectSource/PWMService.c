@@ -30,16 +30,18 @@
 #include <xc.h>           // Also for interrupts
 
 /*----------------------------- Module Defines ----------------------------*/
-#define PRESCALER2 0b011      // 1:8 (for timer2: PWM; used to divide PB Clock by 8)
+#define PRESCALER2 0b00       // 1:1 (for timer 2: PWM)
 #define PRESCALER3 0b011      // 1:8 (for timer 3: encoder)
 #define POT_RANGE 1023        // potentiometer value range
 #define PWM_TIMER_PERIOD 100  // [ms], PWM timer period (100ms = 10Hz)
-#define PWM_CHANNEL 0b0101    // PWM channel
+#define PWM_CHANNEL 0b0101    // PWM channel for motor pins 1 and 2 (OC1 and OC2)
 #define ENC_MIN_PERIOD 370    // Encoder Min period (found empirically)
 #define ENC_MAX_PERIOD 3000   // Encoder Max period (found empirically)
 #define NUM_LEDS       8      // Number of LEDs in bar graph
 #define MOTOR_GEAR_RATIO 5.9  // Motor Gear reduction (5.9:1)
 #define MOTOR_PPR 512         // Motor pulses per rev
+#define MOTOR_DIR_STATE PORTAbits.RA0  // Read motor direction pin
+#define PRINT_RPM_TIMER_PERIOD 200   // [ms], ES timer for printing RPM to monitor (200ms = 5 Hz)
 
 // LEDs
 #define LED1 LATBbits.LATB3
@@ -59,6 +61,7 @@
 */
 void EncoderPeriodHandler(void);
 uint16_t GetMotorRPM(uint16_t encoderPeriod);
+void SetMotorDrive(bool directionPinState, uint32_t dutyCycle);
 
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
@@ -101,8 +104,8 @@ bool InitPWMService(uint8_t Priority)
   ANSELAbits.ANSA0 = 0;     // RA0 to digital (motor direction pin)
 //  ANSELBbits.ANSB9 = 0;   // RB9 to digital (encoder A pin)
 //  ANSELBbits.ANSB10 = 0;  // RB10 to digital (encoder B pin)
-  ANSELBbits.ANSB15 = 0;    // RB15 to digital (Motor DC pin)
-  // ANSELBbits.ANSB8 = 0;  // RB8 to digital (Motor DC pin)
+  ANSELBbits.ANSB15 = 0;    // RB15 to digital (Motor pin)
+  // ANSELBbits.ANSB8 = 0;  // RB8 to digital (Motor pin)
   ANSELBbits.ANSB3 = 0;     // RB3 to digital  (LED 1)
 //  ANSELBbits.ANSB4 = 0;     // RB4 to digital  (LED 2)
 //  ANSELBbits.ANSB5 = 0;     // RB5 to digital  (LED 3)
@@ -115,10 +118,11 @@ bool InitPWMService(uint8_t Priority)
 
 
   // Set pins to input/output
-  TRISAbits.TRISA0 =  0;    // RA0 to output (motor direction pin)
+  TRISAbits.TRISA0 = 1;     // RA0 to input (motor direction pin)
   TRISBbits.TRISB9 =  1;    // RB9 to input (encoder A pin)
   TRISBbits.TRISB10 = 1;    // RB10 to input (encoder B pin)
-  TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin)
+  TRISBbits.TRISB8 = 0;     // RB8 to output (Motor DC pin #1)
+  TRISBbits.TRISB15 = 0;    // RB15 to output (for Motor DC pin #2)
   TRISBbits.TRISB3 = 0;     // RB3 to output  (LED 1)
   TRISBbits.TRISB4 = 0;     // RB4 to output  (LED 2)
   TRISBbits.TRISB5 = 0;     // RB5 to output  (LED 3)
@@ -129,20 +133,7 @@ bool InitPWMService(uint8_t Priority)
   TRISAbits.TRISA1 = 0;     // RA1 to output  (LED 8)
   TRISAbits.TRISA2 = 0;     // RA2 to output (for measuring runtime, part 2.3)
 
-
-  // // Extreme test
-  // LED1 = 1; //not working
-  // LED2 = 1;
-  // LED3 = 1; //not working
-  // LED4 = 1;
-  // LED5 = 1;
-  // LED6 = 1; //not working
-  // LED7 = 1;
-  // LED8 = 1;
-  // while(true);
-
-
-  // Set one of the motor DC pins to low, and the other pin will be PWMed
+  // Set one of the motor DC pins to low, just to start
   LATBbits.LATB15 = 0;
 
   // Use a pin for measuring math calculation runtime (part 2.3)
@@ -150,8 +141,11 @@ bool InitPWMService(uint8_t Priority)
   
   // Timer Setup ****************************************
   
-  // Start PWM Timer to check for next duty cycle value
+  // Start ES PWM Timer to check for next duty cycle value
   ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
+
+  // Start ES Timer for printing out RPM
+  ES_Timer_InitTimer(PRINT_RPM_TIMER, PRINT_RPM_TIMER_PERIOD);
 
   // Turn off Timers
   T2CONbits.ON = 0;     // Timer2 (for PWM)
@@ -167,32 +161,39 @@ bool InitPWMService(uint8_t Priority)
 
   // 1. Set PWM period by writing to the selected timer period register (PRy)
   // f_pwm = f_pb / ((prescaler * (PRy + 1))
-  PR2 = 12499;    // For Timer2: based on prescaler = 8
+  // PR2 = f_pb / (prescaler * f_pwm) - 1 = 20,000,000 / (6300) - 1
+  PR2 = 3174;    // For Timer 2 (PWM frequency), assuming 1:1 prescaler
   
   // For timer3: set to max WHY???
   PR3 = 0xFFFF;
 
   // PWM Setup ******************************************
-  // PIN RB4 -> OC1 (DC Motor Pin 1)
+  // OC1 (Motor Pin 1)
+  // OC2 (Motor Pin 2)
 
-  // 5. Configure the Output Compare module for one of two PWM Operation modes
-  // Turn off OC system before changing anything
-  OC2CONbits.ON = 0;
+  // Turn off OC systems before changing anything
+  OC1CONbits.ON = 0;    // PWM for motor pin #1
+  OC2CONbits.ON = 0;    // PWM for other pin #2
 
-  // Output Compare Timer Select: set timer2 as default
-  OC2CONbits.OCTSEL = 0;
+  // Output Compare Timer Select: set timer2 as default for both motor pins
+  OC1CONbits.OCTSEL = 0;    // motor pin #1
+  OC2CONbits.OCTSEL = 0;    // motor pin #2
 
   // Set PWM mode with no fault detect
-  OC2CONbits.OCM = 0b110;
+  OC1CONbits.OCM = 0b110;   // motor pin #1
+  OC2CONbits.OCM = 0b110;   // motor pin #2
 
   // 2. Set the PWM duty cycle by writing to the OCxRS register.
+  OC1RS = 0;    // Repeating cycle, set to 0 initially
   OC2RS = 0;    // Repeating cycle, set to 0 initially
   
   // 3. Write to OCxR register with the initial duty cycle (just for first loop) 
+  OC1R = 0;     // Initial cycle, set to 0
   OC2R = 0;     // Initial cycle, set to 0
 
-  // Map OC1 (channel 1) to the correct pin
-  RPB8Rbits.RPB8R = PWM_CHANNEL; 
+  // Map OC1 (channel 1) and OC2 (channel 2) to the correct motor pins
+  RPB8Rbits.RPB8R = PWM_CHANNEL;  // initialize motor pin 1 to PWM
+  RPB15Rbits.RPB15R = PWM_CHANNEL; // initialize motor pin 2 to PWM
 
   // **** Interrupt (Input compare module) setup ****
 
@@ -214,7 +215,8 @@ bool InitPWMService(uint8_t Priority)
 
   // **** end interrupt setup ****
 
-  // Turn PWM module back on
+  // Turn PWM modules back on for both motor pins
+  OC1CONbits.ON = 1;
   OC2CONbits.ON = 1;
 
   // Turn clocks back on
@@ -280,55 +282,57 @@ ES_Event_t RunPWMService(ES_Event_t ThisEvent)
    in here you write your service code
    *******************************************/
 
-  if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == PWM_TIMER) {
-    // Calculate new duty cycle
-    uint32_t newDutyCycle = (getPotVal() * (PR2 + 1)) / POT_RANGE;  // "HIGH time" in timer tick units
+  if (ThisEvent.EventType == ES_TIMEOUT) {
+    if (ThisEvent.EventParam == PWM_TIMER) {
+      // Calculate new duty cycle
+      uint32_t newDutyCycle = (getPotVal() * (PR2 + 1)) / POT_RANGE;  // "HIGH time" in timer tick units
 
-    // // Part 3: Manually increment duty cycle
-    // PR2 = 249;
-    // uint32_t newDutyCycle = (PR2+1) * 65 / 100;
+      // ***** CRITICAL REGION *****
+      // Keep encoder value from changing while we're using it
+      __builtin_disable_interrupts(); // Global disable
+      uint16_t currentEncoderPeriod = encoderPeriod;
+      __builtin_enable_interrupts();
+      // ***** END CRITICAL REGION *****
 
-    // ***** CRITICAL REGION *****
-    // Keep encoder value from changing while we're using it
-    __builtin_disable_interrupts(); // Global disable
-    uint16_t currentEncoderPeriod = encoderPeriod;
-    __builtin_enable_interrupts();
-    // ***** END CRITICAL REGION *****
+      // Set the LED bars according to encoder period length
+      // 8 = max speed (encoder period small), 1 = min speed (enc period large)
+      numLEDsOn = (NUM_LEDS - 1) * currentEncoderPeriod / (ENC_MAX_PERIOD - ENC_MIN_PERIOD);
 
-    // DB_printf("New Duty Cycle: %d\n", newDutyCycle);
-    // DB_printf("Encoder Period: %d\n", encoderPeriod);
+      if (numLEDsOn > NUM_LEDS) numLEDsOn = NUM_LEDS;   // Never exceed actual number of LEDS available
+      if (numLEDsOn < 1) numLEDsOn = 1;                 // Never go below 1 LED on
 
-    // Set the LED bars according to encoder period length
-    // 8 = max speed (encoder period small), 1 = min speed (enc period large)
-    // LATAbits.LATA2 = 1;   // Send pulse to calculate runtime
-    numLEDsOn = (NUM_LEDS - 1) * currentEncoderPeriod / (ENC_MAX_PERIOD - ENC_MIN_PERIOD);
-    // LATAbits.LATA2 = 0;   // End pulse to calculate runtime
+      // Set the LEDs
+      LED1 = (numLEDsOn >= 1);
+      LED2 = (numLEDsOn >= 2);
+      LED3 = (numLEDsOn >= 3);
+      LED4 = (numLEDsOn >= 4);
+      LED5 = (numLEDsOn >= 5);
+      LED6 = (numLEDsOn >= 6);
+      LED7 = (numLEDsOn >= 7);
+      LED8 = (numLEDsOn >= 8);
 
-    if (numLEDsOn > NUM_LEDS) numLEDsOn = NUM_LEDS;   // Never exceed actual number of LEDS available
-    if (numLEDsOn < 1) numLEDsOn = 1;                 // Never go below 1 LED on
+      // Set motor direction (0, 1) and duty cycle (0-100)
+      SetMotorDrive(MOTOR_DIR_STATE, PR2 * 95/100);
 
-    // DB_printf("NUM LEDS ON: %d\n", numLEDsOn);
+      // Reset timer
+      ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
 
-    // Set the LEDs
-    LED1 = (numLEDsOn >= 1);
-    LED2 = (numLEDsOn >= 2);
-    LED3 = (numLEDsOn >= 3);
-    LED4 = (numLEDsOn >= 4);
-    LED5 = (numLEDsOn >= 5);
-    LED6 = (numLEDsOn >= 6);
-    LED7 = (numLEDsOn >= 7);
-    LED8 = (numLEDsOn >= 8);
+    } else if (ThisEvent.EventParam == PRINT_RPM_TIMER) { // Print slower than calculation
 
-    // Set "HIGH time" of duty cycle
-    OC2RS = newDutyCycle;
+      // ***** CRITICAL REGION *****
+      // Keep encoder value from changing while we're using it
+      __builtin_disable_interrupts(); // Global disable
+      uint16_t currentEncoderPeriod = encoderPeriod;
+      __builtin_enable_interrupts();
+      // ***** END CRITICAL REGION *****
 
-    // Part 2.4: Print out Motor RPM
-    // LATAbits.LATA2 = 1;   // Send pulse to calculate runtime (part 2.5)
-    DB_printf("RPM: %d\n", GetMotorRPM(currentEncoderPeriod));
-    // LATAbits.LATA2 = 0;   // End pulse to calculate runtime (part 2.5)
+      // Print out Motor RPM
+      DB_printf("RPM: %d\n", GetMotorRPM(currentEncoderPeriod));
 
-    // Reset timer
-    ES_Timer_InitTimer(PWM_TIMER, PWM_TIMER_PERIOD);
+      // Restart RPM print timer
+      ES_Timer_InitTimer(PRINT_RPM_TIMER, PRINT_RPM_TIMER_PERIOD);
+
+    }
   }
 
   return ReturnEvent;
@@ -368,13 +372,28 @@ uint16_t GetMotorRPM(uint16_t encoderPeriod) {
   // rpm = FREQ_PB_CLK * secToMinConversion / (prescaler * motor pulses per rev * gear ratio * encoder period);
   // rpm = 20000000 * 60 / (8 * 512 * 5.9) / encoderPeriod;
 
-  // LATAbits.LATA2 = 1;   // Part 2.5: Send pulse to calculate runtime
   uint16_t rpm = 49656UL / encoderPeriod; // Unsigned Long to avoid overflow
-  // LATAbits.LATA2 = 0;   // End pulse to calculate runtime
 
   return rpm;
 }
 
+
+/*
+Name: SetMotorDrive
+Function: Set motor direction and duty cycle with Drive-Brake Mode
+Params: direction pin value and duty cycle
+Outputs: None
+*/
+void SetMotorDrive(bool directionPinState, uint32_t dutyCycle) {
+  // DRIVE-BRAKE MODE
+  if (directionPinState == 1) {
+    OC1RS = dutyCycle;
+    OC2RS = 0;
+  } else if (directionPinState == 0) {
+    OC1RS = 0;
+    OC2RS = dutyCycle;
+  }
+}
 
 /*------------------------------- Footnotes -------------------------------*/
 /*------------------------------ End of file ------------------------------*/

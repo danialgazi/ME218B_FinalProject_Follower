@@ -306,8 +306,8 @@ typedef enum
 // priority in servicing them
 #define TIMER_UNUSED ((pPostFunc)0)
 #define TIMER0_RESP_FUNC PostADService        // AD (analog/digital) Timer
-#define TIMER1_RESP_FUNC PostPWMService       // PWM Timer to check for new duty cycle
-#define TIMER2_RESP_FUNC TIMER_UNUSED
+#define TIMER1_RESP_FUNC PostPWMService       // PWM Timer to periodically calculate new duty cycle
+#define TIMER2_RESP_FUNC PostPWMService       // Timer to periodically print PWM to serial
 #define TIMER3_RESP_FUNC TIMER_UNUSED
 #define TIMER4_RESP_FUNC TIMER_UNUSED 
 #define TIMER5_RESP_FUNC TIMER_UNUSED  
@@ -332,5 +332,6 @@ typedef enum
 //#define SERVICE0_TIMER      15
 #define AD_TIMER            0
 #define PWM_TIMER           1
+#define PRINT_RPM_TIMER     2
 
 #endif /* ES_CONFIGURE_H */

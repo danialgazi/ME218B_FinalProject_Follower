@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:.generated_files/flags/default/e428a90ee7a403a68c9db36066ad32c318fd197b
- $(MP_EXTRA_CC_PRE) -g -D__DEBUG   -fframe-base-loclist  -x c -c -mprocessor=$(MP_PROCESSOR_OPTION)  -I"FrameworkHeaders" -I"ProjectHeaders" -fno-common   -DXPRJ_default=$(CND_CONF)    $(COMPARISON_BUILD)  -mdfp="${DFP_DIR}"  /Users/danialgazi/Desktop/Stanford/Year 6 - Post-Tesla Quarters/ME 218 - Mechatronics/ME218 Repositories/lab6/FrameworkSource/ES_Port.c
-========
- $(MP_EXTRA_CC_PRE) -g -D__DEBUG   -fframe-base-loclist  -x c -c -mprocessor=$(MP_PROCESSOR_OPTION)  -I"FrameworkHeaders" -I"ProjectHeaders" -fno-common   -DXPRJ_default=$(CND_CONF)    $(COMPARISON_BUILD)  -mdfp="${DFP_DIR}"  U:\dalgazi\Lab6\ProjectSource\PWM_PIC32.c
->>>>>>>> 0e42a230a6d97869a3091906b6f1ee9d522f9877:.generated_files/flags/default/b93e48040d56c3e8de167798fee4101fd44871df
