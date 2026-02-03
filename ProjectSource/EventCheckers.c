@@ -140,7 +140,7 @@ bool Check4Keystroke(void)
 ****************************************************************************/
 bool Check4StopVar(void)
 {
-  if (StopVar)   
+  if (STOP_Var)   
   {
     // Stop motors
     ES_Event_t Stop_Motor = { .EventType = ES_STOP, .EventParam = 0 };

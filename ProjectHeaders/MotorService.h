@@ -11,6 +11,10 @@
 // Event Definitions
 #include "ES_Configure.h" /* gets us event definitions */
 #include "ES_Types.h"     /* gets bool type for returns */
+#include <stdbool.h>
+
+// Global Variable so event checker can see it
+extern volatile bool STOP_Var;
 
 // typedefs for the states
 // State definitions for use with the query function

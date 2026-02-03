@@ -27,6 +27,9 @@
 #include "ES_Framework.h"
 #include "MotorService.h"
 #include "dbprintf.h"
+#include <stdbool.h>
+#include <sys/attribs.h>  // For creating ISRs
+#include <xc.h>           // Also for interrupts
 //#include "Interrupts.h" 
 
 
@@ -64,6 +67,13 @@ volatile uint32_t PeriodTicks = 0;
 
 // Variabls for Tape
 volatile uint8_t TapeFound = 0;
+
+
+
+volatile bool STOP_Var = false;
+volatile bool Align = false;
+volatile bool Tape = false;
+
 
 
 /*------------------------------ Module Code ------------------------------*/
@@ -121,12 +131,12 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
   TRISBbits.TRISB4 = 0;  // 0 = output
   
   // L293NE -> EN34
-  ANSELBbits.ANSB6 = 0;  // Disable analog
+  //ANSELBbits.ANSB6 = 0;  // Disable analog
   TRISBbits.TRISB6 = 0;  // 0 = output
 
   // ----------- Sensors ------------
   // Line Decector
-  ANSELAbits.ANSA4 = 0;  // Disable analog
+  //ANSELAbits.ANSA4 = 0;  // Disable analog
   TRISAbits.TRISA4 = 1;  // 1 = input
 
   // Beacon
@@ -463,7 +473,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
 
         case ES_NEW_KEY: {
             // Get the char pressed
-            char k = (char)CurrentEvent.EventParam;
+            char k = (char)ThisEvent.EventParam;
 
             ES_Event_t e = { .EventType = ES_NO_EVENT, .EventParam = 0 };
 
