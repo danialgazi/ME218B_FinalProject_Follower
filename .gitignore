@@ -56,3 +56,6 @@ debug/
 *.d
 *.elf
 *.hex
+
+# Kicad
+*.lck
