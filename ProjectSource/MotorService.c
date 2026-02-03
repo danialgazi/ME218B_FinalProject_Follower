@@ -461,6 +461,47 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
 
         break;
 
+        case ES_NEW_KEY: {
+            // Get the char pressed
+            char k = (char)CurrentEvent.EventParam;
+
+            ES_Event_t e = { .EventType = ES_NO_EVENT, .EventParam = 0 };
+
+            // Post an event depending on char
+            switch (k) {
+                // ---- Stop ----
+                case '0': e.EventType = ES_STOP; break;
+
+                // ---- Forward / Backward ----
+                case '1': e.EventType = ES_DriveForward_half; break;
+                case '2': e.EventType = ES_DriveForward_full; break;
+                case '3': e.EventType = ES_DriveBackward_half; break;
+                case '4': e.EventType = ES_DriveBackward_full; break;
+
+                // ---- Rotations ----
+                case 'q': e.EventType = ES_RotateCCW_90; break;
+                case 'w': e.EventType = ES_RotateCCW_45; break;
+                case 'e': e.EventType = ES_RotateCW_45;  break;
+                case 'r': e.EventType = ES_RotateCW_90;  break;
+
+                // ---- Special behaviors ----
+                case 'a': e.EventType = ES_Align; break; // your code starts rotating + enables beacon stop logic
+                case 't': e.EventType = ES_Tape;  break; // your code drives forward + enables tape stop logic
+
+                default:
+                    // ignore unknown key
+                    break;
+            }
+
+            // Re-post as a real motor event
+            if (e.EventType != ES_NO_EVENT) {
+                PostMotorPWMServiceFSM(e);
+            }
+
+            break;
+        }
+
+
         // repeat cases as required for relevant events
         default:
           ;
