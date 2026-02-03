@@ -186,9 +186,9 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
   OC5	  0b0101
   */
 
-  //RPB3R = 0b0101;        // Map OC1 to RB3
-  RPB4R = 0b0101;     // Map OC1 to RA3 -> L293NE 1A
-  RPB5R = 0b0101;      // Map OC2 to RA2 -> L293NE 2A
+  RPB3R = 0b0101;        // Map OC1 to RB3 -> L293NE EN12
+  //RPB4R = 0b0101;     // Map OC1 to RA3 -> L293NE 1A
+  RPB5R = 0b0101;      // Map OC2 to RA2 -> L293NE EN34
 
 
   // **** Turn ON OC Channels ******
