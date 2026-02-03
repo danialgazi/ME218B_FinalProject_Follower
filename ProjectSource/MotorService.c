@@ -107,13 +107,13 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
   // ---------- Motor 1 -------------
   // Set Pins to digitlal outputs
   // L293NE -> 2A
-  // ANSELAbits.ANSA2 = 0;  // Disable analog
-  TRISAbits.TRISA2 = 0;  // 0 = output
+  ANSELBbits.ANSB13 = 0;  // Disable analog
+  TRISBbits.TRISB13 = 0;  // 0 = output
   //LATBbits.LATB2 = 1;  // Set pin high
 
   // L293NE -> 1A
-  // ANSELAbits.ANSA3 = 0;  // Disable analog
-  TRISAbits.TRISA3 = 0;  // 0 = output
+  //ANSELAbits.ANSB12 = 0;  // Disable analog
+  TRISBbits.TRISB12 = 0;  // 0 = output
   
   // L293NE -> EN12
   ANSELBbits.ANSB3 = 0;  // Disable analog
@@ -122,17 +122,17 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
 
   // ---------- Motor 2 -------------
   // L293NE -> 4A
-  // ANSELAbits.ANSB5 = 0;  // Disable analog
-  TRISBbits.TRISB5 = 0;  // 0 = output
+  ANSELBbits.ANSB15 = 0;  // Disable analog
+  TRISBbits.TRISB15 = 0;  // 0 = output
   //LATBbits.LATB5 = 1;  // Set pin high
 
   // L293NE -> 3A
-  // ANSELAbits.ANSB4 = 0;  // Disable analog
-  TRISBbits.TRISB4 = 0;  // 0 = output
+  //ANSELAbits.ANSB14 = 0;  // Disable analog
+  TRISBbits.TRISB14 = 0;  // 0 = output
   
   // L293NE -> EN34
-  //ANSELBbits.ANSB6 = 0;  // Disable analog
-  TRISBbits.TRISB6 = 0;  // 0 = output
+  //ANSELBbits.ANSB5 = 0;  // Disable analog
+  TRISBbits.TRISB5 = 0;  // 0 = output
 
   // ----------- Sensors ------------
   // Line Decector
@@ -267,6 +267,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
 
         // now put the machine into the actual initial state
         CurrentState = UpdatePWM;
+        DB_printf("Type a Character\r\n");
       }
     }
     break;
@@ -278,6 +279,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_STOP:
         
         {
+          DB_printf("Case: ES_STOP\r\n");
           // Set both to 0 PWM o fully stop
           OC1RS = 0;
           OC2RS = 0;
@@ -289,6 +291,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_RotateCW_90:
 
         {
+          DB_printf("Case: RotateCW 90\r\n");
           // Rotate Code
           OC1RS = PR2 /2;   // Set to half duty cycle
           OC2RS = 0;
@@ -304,6 +307,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_RotateCW_45:
 
         {
+          DB_printf("Case: RotateCW 45\r\n");
           // Rotate Code
           OC1RS = PR2 /2;   // Set to half duty cycle
           OC2RS = 0;
@@ -319,6 +323,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_RotateCCW_90:
 
         {
+          DB_printf("Case: RotateCCW 90\r\n");
           // Rotate Code
           OC1RS = 0;
           OC2RS = PR2 /2;   // Set to half duty cycle
@@ -334,6 +339,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_RotateCCW_45:
 
         {
+          DB_printf("Case: RotateCCW 45\r\n");
           // Rotate code
           OC1RS = 0;
           OC2RS = PR2 /2;   // Set to half duty cycle
@@ -349,6 +355,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_DriveForward_half:
 
         {
+          DB_printf("Case: Drive FOrward Half\r\n");
           // Set both to 50% PWM to move forward
           OC1RS = PR2 /2;
           OC2RS = PR2 /2;   // Set to half duty cycle
@@ -368,6 +375,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_DriveForward_full:
 
         {
+           DB_printf("Case: Drive Forward Full\r\n");
           // Set both to 100% PWM to move forward
           OC1RS = PR2;
           OC2RS = PR2;   // Set to half duty cycle
@@ -387,6 +395,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_DriveBackward_half:
 
         {
+          DB_printf("Case: Drive Backward Half\r\n");
           // Set both to 50% PWM
           OC1RS = PR2 /2;
           OC2RS = PR2 /2;   
@@ -406,6 +415,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_DriveBackward_full:
 
         {
+          DB_printf("Case: Drive Backward Full\r\n");
           // Set both to 100% PWM 
           OC1RS = PR2;
           OC2RS = PR2;  
@@ -425,6 +435,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_Align:
 
         {
+          DB_printf("Case: ES_ALign\r\n");
           // Reset stopping Variable
           STOP_Var = false;
           
@@ -449,6 +460,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_Tape:
         
         { // Same Code as move forward
+          DB_printf("Case: ES_TAPE\r\n");
 
           // Reset stopping Variable
           STOP_Var = false;
@@ -472,11 +484,14 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         break;
 
         case ES_NEW_KEY: {
+            DB_printf("ES_NEW_KEY received with -> %c <- in Service \r\n", (char)ThisEvent.EventParam);
             // Get the char pressed
             char k = (char)ThisEvent.EventParam;
-
+            
+            //DB_printf("Key Pressed %c\r\n", (char) k);
+            
             ES_Event_t e = { .EventType = ES_NO_EVENT, .EventParam = 0 };
-
+            
             // Post an event depending on char
             switch (k) {
                 // ---- Stop ----
@@ -517,7 +532,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           ;
       }  // end switch on CurrentEvent
     }
-
+    
     break;
     // repeat state pattern as required for other states
     default:
