@@ -57,11 +57,11 @@
 // These are the definitions for Service 1
 #if NUM_SERVICES > 1
 // the header file with the public function prototypes
-#define SERV_1_HEADER "PWMService.h"
+#define SERV_1_HEADER "MotorService.h"
 // the name of the Init function
-#define SERV_1_INIT InitPWMService
+#define SERV_1_INIT InitMotorPWMServiceFSM
 // the name of the run function
-#define SERV_1_RUN RunPWMService
+#define SERV_1_RUN RunMotorPWMServiceFSM
 // How big should this services Queue be?
 #define SERV_1_QUEUE_SIZE 3
 #endif
@@ -261,7 +261,29 @@ typedef enum
   /* User-defined events start here */
   ES_NEW_KEY,               /* signals a new key received from terminal */
   ES_LOCK,
-  ES_UNLOCK
+  ES_UNLOCK,
+
+  // -------- Motor Control Events --------
+  ES_STOP,
+
+  ES_RotateCW_90,
+  ES_RotateCW_45,
+
+  ES_RotateCCW_90,
+  ES_RotateCCW_45,
+
+  ES_DriveForward_half,
+  ES_DriveForward_full,
+
+  ES_DriveBackward_half,
+  ES_DriveBackward_full,
+
+  // -------- Sensor-driven Behaviors --------
+
+  ES_Align,     // align with IR beacon
+  ES_Tape       // drive forward until tape detected
+
+
 }ES_EventType_t;
 
 /****************************************************************************/
@@ -296,7 +318,7 @@ typedef enum
 
 /****************************************************************************/
 // This is the list of event checking functions
-#define EVENT_CHECK_LIST Check4Keystroke
+#define EVENT_CHECK_LIST Check4Keystroke, Check4StopVar
 
 /****************************************************************************/
 // These are the definitions for the post functions to be executed when the

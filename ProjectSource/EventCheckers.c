@@ -40,6 +40,8 @@
 // actual functionsdefinition
 #include "EventCheckers.h"
 
+#include "MotorService.h"
+
 // This is the event checking function sample. It is not intended to be
 // included in the module. It is only here as a sample to guide you in writing
 // your own event checkers
@@ -118,4 +120,38 @@ bool Check4Keystroke(void)
   }
   return false;
 }
+
+
+
+
+/****************************************************************************
+ Function
+   Check4StopVar
+ Parameters
+   None
+ Returns
+   bool: true if a new key was detected & posted
+ Description
+   checks to see if a stopVar is true, if so, it sends signal to the mtoors to stop 
+ Notes
+   
+ Author
+   Daniel Rullan, 08/06/13, 13:48
+****************************************************************************/
+bool Check4StopVar(void)
+{
+  if (StopVar)   
+  {
+    // Stop motors
+    ES_Event_t Stop_Motor = { .EventType = ES_STOP, .EventParam = 0 };
+    PostMotorPWMServiceFSM(Stop_Motor);
+
+    // Reset Stop Var
+    STOP_Var = false;
+    return true;
+  }
+  return false;
+}
+
+
 

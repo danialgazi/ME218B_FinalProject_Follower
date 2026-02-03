@@ -1,0 +1,649 @@
+/****************************************************************************
+ Module
+   TemplateFSM.c
+
+ Revision
+   1.0.1
+
+ Description
+   This is a template file for implementing flat state machines under the
+   Gen2 Events and Services Framework.
+
+ Notes
+
+ History
+ When           Who     What/Why
+ -------------- ---     --------
+ 01/15/12 11:12 jec      revisions for Gen2 framework
+ 11/07/11 11:26 jec      made the queue static
+ 10/30/11 17:59 jec      fixed references to CurrentEvent in RunTemplateSM()
+ 10/23/11 18:20 jec      began conversion from SMTemplate.c (02/20/07 rev)
+****************************************************************************/
+/*----------------------------- Include Files -----------------------------*/
+/* include header files for this state machine as well as any machines at the
+   next lower level in the hierarchy that are sub-machines to this machine
+*/
+#include "ES_Configure.h"
+#include "ES_Framework.h"
+#include "MotorService.h"
+#include "dbprintf.h"
+//#include "Interrupts.h" 
+
+
+/*----------------------------- Module Defines ----------------------------*/
+
+
+/*---------------------------- Module Functions ---------------------------*/
+/* prototypes for private functions for this machine.They should be functions
+   relevant to the behavior of this state machine
+*/
+
+/*---------------------------- Module Variables ---------------------------*/
+// everybody needs a state variable, you may need others as well.
+// type of state variable should match htat of enum in header file
+static TemplateState_t CurrentState;
+
+// with the introduction of Gen2, we need a module level Priority var as well
+static uint8_t MyPriority;                                                                                                                                                                                                                                                                                                                                                        ; // In ms, rate at which we go through each step
+
+uint32_t IR_Read_Freq;   // Variable for the frequency at which teh value the IR sensor is reading is at
+
+uint32_t Target_Freq = 1427;     // The Frequnecy of the Beacon
+uint32_t DeadBand = 7;          // Allow some wiggle room
+
+
+// --------Interrupt Variables ---------
+
+// Variables for Beacon
+volatile uint16_t CaptureTime;
+volatile uint32_t NewCaptureTime;
+volatile uint32_t PrevCaptureTime = 0;
+
+volatile uint32_t RolloverCount = 0;
+volatile uint32_t PeriodTicks = 0;
+
+// Variabls for Tape
+volatile uint8_t TapeFound = 0;
+
+
+/*------------------------------ Module Code ------------------------------*/
+/****************************************************************************
+ Function
+     InitTemplateFSM
+
+ Parameters
+     uint8_t : the priorty of this service
+
+ Returns
+     bool, false if error in initialization, true otherwise
+
+ Description
+     Saves away the priority, sets up the initial transition and does any
+     other required initialization for this state machine
+ Notes
+
+ Author
+     J. Edward Carryer, 10/23/11, 18:55
+****************************************************************************/
+bool InitMotorPWMServiceFSM(uint8_t Priority)
+{
+  ES_Event_t ThisEvent;
+
+  MyPriority = Priority;
+  // put us into the Initial PseudoState
+  CurrentState = InitPState;
+  
+  InitInputCapture();
+  // ---------- Motor 1 -------------
+  // Set Pins to digitlal outputs
+  // L293NE -> 2A
+  // ANSELAbits.ANSA2 = 0;  // Disable analog
+  TRISAbits.TRISA2 = 0;  // 0 = output
+  //LATBbits.LATB2 = 1;  // Set pin high
+
+  // L293NE -> 1A
+  // ANSELAbits.ANSA3 = 0;  // Disable analog
+  TRISAbits.TRISA3 = 0;  // 0 = output
+  
+  // L293NE -> EN12
+  ANSELBbits.ANSB3 = 0;  // Disable analog
+  TRISBbits.TRISB3 = 0;  // 0 = output
+
+
+  // ---------- Motor 2 -------------
+  // L293NE -> 4A
+  // ANSELAbits.ANSB5 = 0;  // Disable analog
+  TRISBbits.TRISB5 = 0;  // 0 = output
+  //LATBbits.LATB5 = 1;  // Set pin high
+
+  // L293NE -> 3A
+  // ANSELAbits.ANSB4 = 0;  // Disable analog
+  TRISBbits.TRISB4 = 0;  // 0 = output
+  
+  // L293NE -> EN34
+  ANSELBbits.ANSB6 = 0;  // Disable analog
+  TRISBbits.TRISB6 = 0;  // 0 = output
+
+  // ----------- Sensors ------------
+  // Line Decector
+  ANSELAbits.ANSA4 = 0;  // Disable analog
+  TRISAbits.TRISA4 = 1;  // 1 = input
+
+  // Beacon
+  ANSELBbits.ANSB2 = 0;  // Disable analog
+  TRISBbits.TRISB2 = 1;  // 1 = input
+
+
+  // *********** Timer2 SETUP *********
+  T2CONbits.ON = 0;     // Stop Timer
+  T2CONbits.TCKPS = 0b011;  // 1:8 prescaler
+  PR2 = 9999;          // 20MHZ / (8*(PR2+1)) -> Pr2 = 250 Hz
+  TMR2 = PR2;           
+  T2CONbits.ON = 1;     // Start Timer
+  // ************************
+
+
+
+   // *********** Setting up PWM + Confifure OC Channel *********
+  OC1CONbits.ON = 0;    // Turn off
+
+  OC1CONbits.OCM = 0b110; // PWM mode
+  OC1CONbits.OCTSEL = 0;    // Timer 2
+  
+  OC1R = 0;
+  OC1RS = 0;        // Set to half, 50% duty cycle
+
+  //OC1CONbits.ON = 1;    // Turn on.
+
+  // Setting up the second OC Channel
+  OC2CONbits.ON = 0;    // Turn off
+
+  OC2CONbits.OCM = 0b110; // PWM mode
+  OC2CONbits.OCTSEL = 0;    // Timer 2
+  
+  OC2R = 0;
+  OC2RS = 0;        // Set to 0% duty cycle to start
+  //OC2CONbits.ON = 1;    // Turn on.
+
+  // ************************
+
+
+  /* OC to PPS code in PIC 32
+  OC1	  0b0101
+  OC2	  0b0101
+  OC3	  0b0101
+  OC4	  0b0101
+  OC5	  0b0101
+  */
+
+  //RPB3R = 0b0101;        // Map OC1 to RB3
+  RPB4R = 0b0101;     // Map OC1 to RA3 -> L293NE 1A
+  RPB5R = 0b0101;      // Map OC2 to RA2 -> L293NE 2A
+
+
+  // **** Turn ON OC Channels ******
+  OC1CONbits.ON = 1;    // Turn on.
+  OC2CONbits.ON = 1;    // Turn on.
+  // *******************************
+
+
+  
+
+  // post the initial transition event
+  ThisEvent.EventType = ES_INIT;
+  if (ES_PostToService(MyPriority, ThisEvent) == true)
+  {
+    return true;
+  }
+  else
+  {
+    return false;
+  }
+}
+
+/****************************************************************************
+ Function
+     PostTemplateFSM
+
+ Parameters
+     EF_Event_t ThisEvent , the event to post to the queue
+
+ Returns
+     boolean False if the Enqueue operation failed, True otherwise
+
+ Description
+     Posts an event to this state machine's queue
+ Notes
+
+ Author
+     J. Edward Carryer, 10/23/11, 19:25
+****************************************************************************/
+bool PostMotorPWMServiceFSM(ES_Event_t ThisEvent)
+{
+  return ES_PostToService(MyPriority, ThisEvent);
+}
+
+/****************************************************************************
+ Function
+    RunTemplateFSM
+
+ Parameters
+   ES_Event_t : the event to process
+
+ Returns
+   ES_Event_t, ES_NO_EVENT if no error ES_ERROR otherwise
+
+ Description
+   add your description here
+ Notes
+   uses nested switch/case to implement the machine.
+ Author
+   J. Edward Carryer, 01/15/12, 15:23
+****************************************************************************/
+ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
+{
+  ES_Event_t ReturnEvent;
+  ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
+
+  switch (CurrentState)
+  {
+    case InitPState:        // If current state is initial Psedudo State
+    {
+      if (ThisEvent.EventType == ES_INIT)    // only respond to ES_Init
+      {
+        // this is where you would put any actions associated with the
+        // transition from the initial pseudo-state into the actual
+        // initial state
+
+        // now put the machine into the actual initial state
+        CurrentState = UpdatePWM;
+      }
+    }
+    break;
+
+    case UpdatePWM:        // If current state is state one
+    {
+      switch (ThisEvent.EventType)
+      {
+        case ES_STOP:
+        
+        {
+          // Set both to 0 PWM o fully stop
+          OC1RS = 0;
+          OC2RS = 0;
+        }
+
+        break;
+
+
+        case ES_RotateCW_90:
+
+        {
+          // Rotate Code
+          OC1RS = PR2 /2;   // Set to half duty cycle
+          OC2RS = 0;
+
+          // Make Motor 1 go forward
+          LATAbits.LATA3 = 1;  // Set 1A pin high
+          LATAbits.LATA2 = 0;  // Set 2A pin Low
+        }
+
+        break;
+
+
+        case ES_RotateCW_45:
+
+        {
+          // Rotate Code
+          OC1RS = PR2 /2;   // Set to half duty cycle
+          OC2RS = 0;
+
+          // Make Motor 1 go forward
+          LATAbits.LATA3 = 1;  // Set 1A pin high
+          LATAbits.LATA2 = 0;  // Set 2A pin Low
+        }
+
+        break;
+
+
+        case ES_RotateCCW_90:
+
+        {
+          // Rotate Code
+          OC1RS = 0;
+          OC2RS = PR2 /2;   // Set to half duty cycle
+
+          // Make Motor 1 go forward
+          LATBbits.LATB4 = 1;  // Set 3A pin high
+          LATBbits.LATB5 = 0;  // Set 4A pin Low
+        }
+
+        break;
+
+
+        case ES_RotateCCW_45:
+
+        {
+          // Rotate code
+          OC1RS = 0;
+          OC2RS = PR2 /2;   // Set to half duty cycle
+
+          // Make Motor 2 go forward
+          LATBbits.LATB4 = 1;  // Set 3A pin high
+          LATBbits.LATB5 = 0;  // Set 4A pin Low
+        }
+
+        break;
+
+        
+        case ES_DriveForward_half:
+
+        {
+          // Set both to 50% PWM to move forward
+          OC1RS = PR2 /2;
+          OC2RS = PR2 /2;   // Set to half duty cycle
+          
+          // Make Motor 1 go forward
+          LATAbits.LATA3 = 1;  // Set 1A pin high
+          LATAbits.LATA2 = 0;  // Set 2A pin Low
+
+          // Make Motor 2 go forward
+          LATBbits.LATB4 = 1;  // Set 3A pin high
+          LATBbits.LATB5 = 0;  // Set 4A pin Low
+        }
+
+        break;
+
+
+        case ES_DriveForward_full:
+
+        {
+          // Set both to 100% PWM to move forward
+          OC1RS = PR2;
+          OC2RS = PR2;   // Set to half duty cycle
+          
+          // Make Motor 1 go forward
+          LATAbits.LATA3 = 1;  // Set 1A pin high
+          LATAbits.LATA2 = 0;  // Set 2A pin Low
+
+          // Make Motor 2 go forward
+          LATBbits.LATB4 = 1;  // Set 3A pin high
+          LATBbits.LATB5 = 0;  // Set 4A pin Low
+        }
+
+        break;
+
+
+        case ES_DriveBackward_half:
+
+        {
+          // Set both to 50% PWM
+          OC1RS = PR2 /2;
+          OC2RS = PR2 /2;   
+          
+          // Make Motor 1 go backward
+          LATAbits.LATA3 = 0;  // Set 1A pin high
+          LATAbits.LATA2 = 1;  // Set 2A pin Low
+
+          // Make Motor 2 go backward
+          LATBbits.LATB4 = 0;  // Set 3A pin high
+          LATBbits.LATB5 = 1;  // Set 4A pin Low
+        }
+
+        break;
+
+
+        case ES_DriveBackward_full:
+
+        {
+          // Set both to 100% PWM 
+          OC1RS = PR2;
+          OC2RS = PR2;  
+          
+          // Make Motor 1 go backward
+          LATAbits.LATA3 = 0;  // Set 1A pin high
+          LATAbits.LATA2 = 1;  // Set 2A pin Low
+
+          // Make Motor 2 go backward
+          LATBbits.LATB4 = 0;  // Set 3A pin high
+          LATBbits.LATB5 = 1;  // Set 4A pin Low
+        }
+        
+        break;
+
+
+        case ES_Align:
+
+        {
+          // Reset stopping Variable
+          STOP_Var = false;
+          
+          // set flag that we are in align code
+          Align = true;
+
+          // Clear Previous Flag declaration
+          IFS0CLR = _IFS0_IC1IF_MASK;
+
+          // Rotate code
+          OC1RS = 0;
+          OC2RS = PR2 /2;   // Set to half duty cycle
+
+          // Make Motor 2 go forward
+          LATBbits.LATB4 = 1;  // Set 3A pin high
+          LATBbits.LATB5 = 0;  // Set 4A pin Low
+        }
+
+        break;
+
+        
+        case ES_Tape:
+        
+        { // Same Code as move forward
+
+          // Reset stopping Variable
+          STOP_Var = false;
+          
+          // set flag that we are in Tape code
+          Tape = true;
+
+          // Set both to 50% PWM to move forward
+          OC1RS = PR2 /2;
+          OC2RS = PR2 /2;   // Set to half duty cycle
+          
+          // Make Motor 1 go forward
+          LATAbits.LATA3 = 1;  // Set 1A pin high
+          LATAbits.LATA2 = 0;  // Set 2A pin Low
+
+          // Make Motor 2 go forward
+          LATBbits.LATB4 = 1;  // Set 3A pin high
+          LATBbits.LATB5 = 0;  // Set 4A pin Low
+        }
+
+        break;
+
+        // repeat cases as required for relevant events
+        default:
+          ;
+      }  // end switch on CurrentEvent
+    }
+
+    break;
+    // repeat state pattern as required for other states
+    default:
+      ;
+  }                                   // end switch on Current State
+  return ReturnEvent;
+}
+
+/****************************************************************************
+ Function
+     QueryTemplateSM
+
+ Parameters
+     None
+
+ Returns
+     TemplateState_t The current state of the Template state machine
+
+ Description
+     returns the current state of the Template state machine
+ Notes
+
+ Author
+     J. Edward Carryer, 10/23/11, 19:21
+****************************************************************************/
+TemplateState_t QueryMotorPWMServiceFSM(void)
+{
+  return CurrentState;
+}
+
+/***************************************************************************
+ private functions
+ ***************************************************************************/
+
+// ISR for tape and for Beam. Assume beam 
+void InitInputCapture() {
+    // disable interrupts
+    __builtin_disable_interrupts();
+
+    // Set encoder pin to input
+    ANSELBbits.ANSB2 = 0;  // Disable analog
+    TRISBbits.TRISB2 = 1;  // 1 = input
+
+    // Mapping RPB2 to IC1
+    IC1Rbits.IC1R = 0b0100;
+
+    // *********** Timer3 SETUP *********
+    T3CONbits.ON = 0;     // Stop Timer
+    T3CONbits.TCKPS = 0;  // 1:1 prescaler
+    PR3 = 0xFFFF;          // free run max
+    TMR3 = 0;           
+//    T3CONbits.ON = 1;     // Start Timer
+    // ****************
+
+    IFS0CLR = _IFS0_T3IF_MASK;      // Clear timer 3 interrupt falg status
+    IEC0CLR = _IEC0_T3IE_MASK;      // Disable timer 3 inteerupts 
+
+    // *********** Timer4 SETUP *********
+    T4CONbits.ON = 0; // Stop Timer
+    T4CONbits.TCKPS = 0b011; // 1:8 prescaler
+    PR4 = 4999; // 500 Hz -> Fires every 2 ms
+    TMR4 = 0;
+    // ****************
+    
+    IFS0CLR = _IFS0_T4IF_MASK;      // Clear timer 4 interrupt falg status
+    IEC0CLR = _IEC0_T4IE_MASK;      // Disable timer 4 inteerupts 
+
+    // *********** IC1 SETUP *********
+    IC1CONbits.ON = 0;       // disable before config
+    IC1CONbits.ICTMR = 0;    // 0 = Timer3 is capture timebase
+    IC1CONbits.ICI = 0;      // interrupt on every capture
+    IC1CONbits.C32 = 0;      // 16-bit capture mode
+    IC1CONbits.ICM = 0b011;  // capture every rising edge (common choice)
+    IFS0CLR = _IFS0_IC1IF_MASK;     // CLear Inout Captuer interrupt falg 
+    IEC0CLR = _IEC0_IC1IE_MASK;     // Disable 
+    // ****************
+
+    
+    IC1CONbits.ON = 1;       // Enable IC1
+    T3CONbits.ON = 1;     // Start Timer 3
+    T4CONbits.ON = 1;     // Start TImer 4
+
+    // ****** Turning everything on *******
+    // Set Prioirties
+    IPC3bits.T3IP = 6;
+    IPC3bits.T3IS = 0;
+    
+    IPC4bits.T4IP = 5;
+    IPC4bits.T4IS = 0;
+
+    IPC1bits.IC1IP = 7;
+    IPC1bits.IC1IS = 0;
+
+    // Enable Both interrupts
+    IFS0CLR = _IFS0_T3IF_MASK;
+    IEC0SET = _IEC0_T3IE_MASK;
+    
+    IFS0CLR = _IFS0_T4IF_MASK;
+    IEC0SET = _IEC0_T4IE_MASK;
+
+    IFS0CLR = _IFS0_IC1IF_MASK;
+    IEC0SET = _IEC0_IC1IE_MASK;
+    // ****************
+
+        
+    // enable interrupts
+    __builtin_enable_interrupts();
+}
+
+void __ISR(_TIMER_3_VECTOR, IPL6SOFT) RolloverISR(void) 
+{  
+    // disable interrupts
+    __builtin_disable_interrupts();
+    // timer 3
+    // If T3IF is pending
+    if (IFS0bits.T3IF) {
+        RolloverCount++;
+        IFS0CLR = _IFS0_T3IF_MASK;
+    }
+    
+    // enable interrupts
+    __builtin_enable_interrupts();
+}
+
+
+void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7AUTO) InputCaptureISR(void){
+    // Read the ICxBUF into local variable
+    CaptureTime = (uint16_t)IC1BUF;
+
+    // Clean the capture Interrupt
+    if (IFS0bits.T3IF && (CaptureTime < 0x8000u)) {
+        RolloverCount++;
+        IFS0CLR = _IFS0_T3IF_MASK;
+    }
+
+    NewCaptureTime = (RolloverCount << 16) | (uint32_t)CaptureTime;
+
+    if (PrevCaptureTime != 0) {     // Not first time around
+        // Find time between Capture Times
+        PeriodTicks = NewCaptureTime - PrevCaptureTime;
+        // Set Flag
+        // NewEdgeFlag = 1;
+        IR_Read_Freq = 20000000UL / PeriodTicks;        // (PBCLK / prescaler for TImer 3 (1)) / Period Ticks
+
+
+        // Check if within Frequency Range
+        if (Align && IR_Read_Freq < (Target_Freq + DeadBand) && IR_Read_Freq > (Target_Freq - DeadBand)) {
+            // Stop motors
+            STOP_Var = true;
+            //OC1RS = 0;
+            //OC2RS = 0;
+            
+            // Reset Aign Only
+            Align = false;
+        }
+    } 
+
+    
+    // Reset for next time
+    PrevCaptureTime = NewCaptureTime;
+
+    // Clear IC1 interrupt flag
+    IFS0CLR = _IFS0_IC1IF_MASK;
+}
+
+
+void __ISR(_TIMER_4_VECTOR, IPL5SOFT) TapeISR(void) 
+{
+    // Clear the Interrupt
+    IFS0CLR = _IFS0_T4IF_MASK;
+
+    TapeFound = PORTAbits.RA4;
+
+    if (Tape && TapeFound == 1) {
+        STOP_Var = true;
+
+        // Reset Tape
+        Tape = false;
+    }
+}
