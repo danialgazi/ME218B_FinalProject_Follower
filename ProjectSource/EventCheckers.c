@@ -110,6 +110,10 @@ bool Check4Lock(void)
 ****************************************************************************/
 bool Check4Keystroke(void)
 {
+  // Check if event checker even runnign
+  static uint32_t n = 0;
+  if ((n++ % 200000) == 0) { DB_printf("."); }
+
   if (IsNewKeyReady())   // new key waiting?
   {
     ES_Event_t ThisEvent;

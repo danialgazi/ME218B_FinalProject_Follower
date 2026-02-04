@@ -5,8 +5,8 @@
 
  ****************************************************************************/
 
-#ifndef FSMMotorPWMService_H
-#define FSMMotorPWMService_H
+#ifndef FSMMotorService_H
+#define FSMMotorService_H
 
 // Event Definitions
 #include "ES_Configure.h" /* gets us event definitions */
@@ -28,6 +28,6 @@ typedef enum
 bool InitMotorPWMServiceFSM(uint8_t Priority);
 bool PostMotorPWMServiceFSM(ES_Event_t ThisEvent);
 ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent);
-TemplateState_t QueryStepServiceFSM(void);
+TemplateState_t QueryMotorPWMServiceFSM(void);
 
 #endif 
