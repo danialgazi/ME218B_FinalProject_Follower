@@ -42,6 +42,10 @@
 
 #include "MotorService.h"
 
+#include "dbprintf.h"     // For DB_printf()
+#include <string.h>   // For memset
+#include <stdlib.h>
+
 // This is the event checking function sample. It is not intended to be
 // included in the module. It is only here as a sample to guide you in writing
 // your own event checkers
@@ -110,12 +114,10 @@ bool Check4Lock(void)
 ****************************************************************************/
 bool Check4Keystroke(void)
 {
-  // Check if event checker even runnign
-  static uint32_t n = 0;
-  if ((n++ % 200000) == 0) { DB_printf("."); }
 
   if (IsNewKeyReady())   // new key waiting?
   {
+    //DB_printf("In IF Statemeht");
     ES_Event_t ThisEvent;
     ThisEvent.EventType   = ES_NEW_KEY;
     ThisEvent.EventParam  = GetNewKey();

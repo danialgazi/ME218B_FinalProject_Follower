@@ -34,7 +34,10 @@
 
 
 /*----------------------------- Module Defines ----------------------------*/
-
+#define Motor1_1A LATBbits.LATB12
+#define Motor1_2A LATBbits.LATB13
+#define Motor2_3A LATBbits.LATB14
+#define Motor2_4A LATBbits.LATB15
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
@@ -268,6 +271,22 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         // now put the machine into the actual initial state
         CurrentState = UpdatePWM;
         DB_printf("Type a Character\r\n");
+        DB_printf("0 = ES_STOP\r\n");
+
+        DB_printf("1 = ES_DriveForward_half\r\n");
+        DB_printf("2 = ES_DriveForward_full\r\n");
+        DB_printf("3 = ES_DriveBackward_half\r\n");
+        DB_printf("4 = ES_DriveBackward_full\r\n");
+
+        DB_printf("q = ES_RotateCCW_90\r\n");
+        DB_printf("w = ES_RotateCCW_45\r\n");
+        DB_printf("e = ES_RotateCW_45\r\n");
+        DB_printf("r = ES_RotateCW_90\r\n");
+
+        DB_printf("a = ES_Align\r\n");
+        DB_printf("t = ES_Tape\r\n");
+
+        
       }
     }
     break;
@@ -283,6 +302,12 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           // Set both to 0 PWM o fully stop
           OC1RS = 0;
           OC2RS = 0;
+          
+          // Set all motors to 0
+          Motor1_1A = 0;
+          Motor1_2A = 0;
+          Motor2_3A = 0;
+          Motor2_4A = 0;
         }
 
         break;
@@ -297,8 +322,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = 0;
 
           // Make Motor 1 go forward
-          LATAbits.LATA3 = 1;  // Set 1A pin high
-          LATAbits.LATA2 = 0;  // Set 2A pin Low
+          Motor1_1A = 1;  // Set 1A pin high
+          Motor1_2A = 0;  // Set 2A pin Low
         }
 
         break;
@@ -313,8 +338,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = 0;
 
           // Make Motor 1 go forward
-          LATAbits.LATA3 = 1;  // Set 1A pin high
-          LATAbits.LATA2 = 0;  // Set 2A pin Low
+          Motor1_1A = 1;  // Set 1A pin high
+          Motor1_2A = 0;  // Set 2A pin Low
         }
 
         break;
@@ -329,8 +354,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 1 go forward
-          LATBbits.LATB4 = 1;  // Set 3A pin high
-          LATBbits.LATB5 = 0;  // Set 4A pin Low
+          Motor2_3A = 1;  // Set 3A pin high
+          Motor2_4A = 0;  // Set 4A pin Low
         }
 
         break;
@@ -345,8 +370,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 2 go forward
-          LATBbits.LATB4 = 1;  // Set 3A pin high
-          LATBbits.LATB5 = 0;  // Set 4A pin Low
+          Motor2_3A = 1;  // Set 3A pin high
+          Motor2_4A = 0;  // Set 4A pin Low
         }
 
         break;
@@ -361,12 +386,12 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2 /2;   // Set to half duty cycle
           
           // Make Motor 1 go forward
-          LATAbits.LATA3 = 1;  // Set 1A pin high
-          LATAbits.LATA2 = 0;  // Set 2A pin Low
+          Motor1_1A = 1;  // Set 1A pin high
+          Motor1_2A = 0;  // Set 2A pin Low
 
           // Make Motor 2 go forward
-          LATBbits.LATB4 = 1;  // Set 3A pin high
-          LATBbits.LATB5 = 0;  // Set 4A pin Low
+          Motor2_3A = 1;  // Set 3A pin high
+          Motor2_4A = 0;  // Set 4A pin Low
         }
 
         break;
@@ -381,12 +406,12 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2;   // Set to half duty cycle
           
           // Make Motor 1 go forward
-          LATAbits.LATA3 = 1;  // Set 1A pin high
-          LATAbits.LATA2 = 0;  // Set 2A pin Low
+          Motor1_1A = 1;  // Set 1A pin high
+          Motor1_2A = 0;  // Set 2A pin Low
 
           // Make Motor 2 go forward
-          LATBbits.LATB4 = 1;  // Set 3A pin high
-          LATBbits.LATB5 = 0;  // Set 4A pin Low
+          Motor2_3A = 1;  // Set 3A pin high
+          Motor2_4A = 0;  // Set 4A pin Low
         }
 
         break;
@@ -401,12 +426,12 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2 /2;   
           
           // Make Motor 1 go backward
-          LATAbits.LATA3 = 0;  // Set 1A pin high
-          LATAbits.LATA2 = 1;  // Set 2A pin Low
+          Motor1_1A = 0;  // Set 1A pin high
+          Motor1_2A = 1;  // Set 2A pin Low
 
           // Make Motor 2 go backward
-          LATBbits.LATB4 = 0;  // Set 3A pin high
-          LATBbits.LATB5 = 1;  // Set 4A pin Low
+          Motor2_3A = 0;  // Set 3A pin high
+          Motor2_4A = 1;  // Set 4A pin Low
         }
 
         break;
@@ -421,12 +446,12 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2;  
           
           // Make Motor 1 go backward
-          LATAbits.LATA3 = 0;  // Set 1A pin high
-          LATAbits.LATA2 = 1;  // Set 2A pin Low
+          Motor1_1A = 0;  // Set 1A pin high
+          Motor1_2A = 1;  // Set 2A pin Low
 
           // Make Motor 2 go backward
-          LATBbits.LATB4 = 0;  // Set 3A pin high
-          LATBbits.LATB5 = 1;  // Set 4A pin Low
+          Motor2_3A = 0;  // Set 3A pin high
+          Motor2_4A = 1;  // Set 4A pin Low
         }
         
         break;
@@ -450,8 +475,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 2 go forward
-          LATBbits.LATB4 = 1;  // Set 3A pin high
-          LATBbits.LATB5 = 0;  // Set 4A pin Low
+          Motor2_3A = 1;  // Set 3A pin high
+          Motor2_4A = 0;  // Set 4A pin Low
         }
 
         break;
@@ -473,12 +498,12 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           OC2RS = PR2 /2;   // Set to half duty cycle
           
           // Make Motor 1 go forward
-          LATAbits.LATA3 = 1;  // Set 1A pin high
-          LATAbits.LATA2 = 0;  // Set 2A pin Low
+          Motor1_1A = 1;  // Set 1A pin high
+          Motor1_2A = 0;  // Set 2A pin Low
 
           // Make Motor 2 go forward
-          LATBbits.LATB4 = 1;  // Set 3A pin high
-          LATBbits.LATB5 = 0;  // Set 4A pin Low
+          Motor2_3A = 1;  // Set 3A pin high
+          Motor2_4A = 0;  // Set 4A pin Low
         }
 
         break;
