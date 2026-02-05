@@ -30,6 +30,7 @@
 #include <stdbool.h>
 #include <sys/attribs.h>  // For creating ISRs
 #include <xc.h>           // Also for interrupts
+#include "ADService.h"    // For getPotVal
 //#include "Interrupts.h" 
 
 
@@ -69,7 +70,8 @@ volatile uint32_t RolloverCount = 0;
 volatile uint32_t PeriodTicks = 0;
 
 // Variabls for Tape
-volatile uint8_t TapeFound = 0;
+volatile uint32_t TapeFound = 0;
+volatile uint32_t BlackLineThreshold = 650; // Value I found from testing to be the switch point
 
 
 
@@ -729,9 +731,10 @@ void __ISR(_TIMER_4_VECTOR, IPL5SOFT) TapeISR(void)
     // Clear the Interrupt
     IFS0CLR = _IFS0_T4IF_MASK;
 
-    TapeFound = PORTAbits.RA4;
-
-    if (Tape && TapeFound == 1) {
+    TapeFound = getPotVal();
+    
+    
+    if (Tape && TapeFound > BlackLineThreshold) {
         STOP_Var = true;
 
         // Reset Tape

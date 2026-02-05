@@ -29,8 +29,8 @@
 #include "dbprintf.h"
 
 /*----------------------------- Module Defines ----------------------------*/
-#define AD_TIMER_PERIOD  20   // [ms], AD timer period (20ms = 50Hz)
-#define POT_PIN (1 << 4)      // pot data pin (RB2 = AN4, so set 4th bit to 1)
+#define AD_TIMER_PERIOD  50   //  50 ms
+//#define POT_PIN (1 << 4)      // pot data pin (RB2 = AN4, so set 4th bit to 1)
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this service.They should be functions
@@ -76,18 +76,24 @@ bool InitADService(uint8_t Priority)
    *******************************************/
 
   // AD Configure
-  ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
+  //ADC_ConfigAutoScan(POT_PIN);  // Configure pot data pin for analog
 
+  
   // Set pins to digital/analog
-  ANSELBbits.ANSB2 = 1;     // RB2 (AN4) to analog (pot data pin)
+  ANSELAbits.ANSA1 = 1;     // RB2 (AN4) to analog (pot data pin)
 
   // Set pins to input/output
-  TRISBbits.TRISB2 =  1;    // RB2 to input (pot data pin)
+  TRISAbits.TRISA1 =  1;    // RB2 to input (pot data pin)
 
+  // Configure and enable the ADC using your library function
+  if (!ADC_ConfigAutoScan(BIT1HI)) { // BIT1HI corresponds to AN1
+    DB_printf("ILLEGAL PIN FOR ADC");
+  }
+  
   // Start AD Timer to keep track of potentiometer polling frequency
   ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
 
-
+  
 
 
   // post the initial transition event
@@ -153,11 +159,15 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
   // Check if AD Timer elapsed
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == AD_TIMER) {
 
-    // Read analog/digital signal
-    ADC_MultiRead(resultsArray);
+    // Get Current potentiometer value
+    uint32_t ResultsArray[2]; 
+    AD1CSSL = BIT1HI;         
+    ADC_MultiRead(ResultsArray);
     
     // Set current potentiometer value from multiread array contents
-    currentPotVal = resultsArray[0];
+    currentPotVal = ResultsArray[0] & 0x3FF;
+
+    DB_printf("Line Sensor Value %u\r\n", (unsigned int)currentPotVal);
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);
