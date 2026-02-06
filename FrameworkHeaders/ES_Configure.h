@@ -284,7 +284,8 @@ typedef enum
   ES_Tape,       // drive forward until tape detected
 
   // -------- Command Generator Events ---------
-  ES_NEW_COMMAND
+  ES_NEW_COMMAND,
+  ES_NEW_MOTOR_COMMAND
 
 
 }ES_EventType_t;
@@ -333,6 +334,7 @@ typedef enum
 #define TIMER0_RESP_FUNC PostADService        // AD (analog/digital) Timer
 #define TIMER1_RESP_FUNC TIMER_UNUSED       // PWM Timer to periodically calculate new duty cycle
 #define TIMER2_RESP_FUNC TIMER_UNUSED       // Timer to periodically print PWM to serial
+//#define TIMER3_RESP_FUNC TIMER_UNUSED 
 #define TIMER3_RESP_FUNC PostCommandGeneratorService  // Timer to query the command generator
 #define TIMER4_RESP_FUNC TIMER_UNUSED 
 #define TIMER5_RESP_FUNC TIMER_UNUSED  

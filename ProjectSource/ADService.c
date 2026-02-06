@@ -42,7 +42,7 @@ uint32_t getPotVal( void );
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-static uint16_t currentPotVal = 0; // out of 1023
+static uint32_t currentPotVal = 0; // out of 1023
 uint32_t resultsArray[1];            // An array to store ADC_MultiRead vals
 
 // Results array should be size = number of analog channels
@@ -165,7 +165,7 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     ADC_MultiRead(ResultsArray);
     
     // Set current potentiometer value from multiread array contents
-    currentPotVal = ResultsArray[0] & 0x3FF;
+    currentPotVal = ResultsArray[0];
 
     DB_printf("Line Sensor Value %u\r\n", (unsigned int)currentPotVal);
 

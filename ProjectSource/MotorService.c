@@ -138,7 +138,7 @@ volatile uint32_t PeriodTicks = 0;
 
 // Variabls for Tape
 volatile uint32_t TapeFound = 0;
-volatile uint32_t BlackLineThreshold = 650; // Value I found from testing to be the switch point
+volatile uint32_t BlackLineThreshold = 800; // Value I found from testing to be the switch point
 
 
 
@@ -175,7 +175,7 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
   // put us into the Initial PseudoState
   CurrentState = InitPState;
   
-  InitInputCapture();
+ InitInputCapture();
   // ---------- Motor 1 -------------
   // Set Pins to digitlal outputs
   // L293NE -> 2A
@@ -367,7 +367,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
       switch (ThisEvent.EventType)
       {
         // This case is where we take the ES_NEW_COMMAND from COmmand Generetor and convert into an event for this service
-        case ES_NEW_COMMAND:
+        case ES_NEW_MOTOR_COMMAND:
         {
           // Take the Event Param (i.e the command from Command Generator) and make it an event
           ES_Event_t New_Event = MapCommandToMotorEvent(ThisEvent.EventParam);
@@ -727,13 +727,13 @@ void InitInputCapture() {
 
     // ****** Turning everything on *******
     // Set Prioirties
-    IPC3bits.T3IP = 6;
+    IPC3bits.T3IP = 5;
     IPC3bits.T3IS = 0;
     
-    IPC4bits.T4IP = 5;
+    IPC4bits.T4IP = 4;
     IPC4bits.T4IS = 0;
 
-    IPC1bits.IC1IP = 7;
+    IPC1bits.IC1IP = 6;
     IPC1bits.IC1IS = 0;
 
     // Enable Both interrupts

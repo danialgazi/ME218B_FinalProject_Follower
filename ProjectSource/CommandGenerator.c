@@ -27,6 +27,8 @@
 #include "PIC32_SPI_HAL.h"
 #include <proc/p32mx170f256b.h>
 #include <sys/attribs.h>
+#include "MotorService.h"
+
 /*----------------------------- Module Defines ----------------------------*/
 #define COMMAND_TIMER 3
 #define NOT_READY 0xFF
@@ -148,8 +150,13 @@ ES_Event_t RunCommandGeneratorService(ES_Event_t ThisEvent)
     case SENDING_COMMAND:
         switch (ThisEvent.EventType) {
             case ES_NEW_COMMAND: 
-              //PosttoMotorService(ThisEvent.EventParam);  // motor service should have ES_NEW_COMMAND as an event to receive
+            {
+              ES_Event_t SendingEvent;
+              SendingEvent.EventType = ES_NEW_MOTOR_COMMAND;
+              SendingEvent.EventParam = ThisEvent.EventParam;
+              PostMotorPWMServiceFSM(SendingEvent);  // motor service should have ES_NEW_COMMAND as an event to receive
               LastCommand = ThisEvent.EventParam;
+            }
             break; 
             case ES_TIMEOUT:
               if (ThisEvent.EventParam == COMMAND_TIMER) {  // time to query
