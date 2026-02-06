@@ -44,6 +44,10 @@
 /* prototypes for private functions for this machine.They should be functions
    relevant to the behavior of this state machine
 */
+void InitInputCapture(void);
+void RolloverISR(void);
+void BeaconISR(void);
+void TapeISR(void);
 
 /*
 Helper Function that takes in thh EventType from Command Generator 
@@ -140,8 +144,6 @@ volatile uint32_t PeriodTicks = 0;
 volatile uint32_t TapeFound = 0;
 volatile uint32_t BlackLineThreshold = 800; // Value I found from testing to be the switch point
 
-
-
 volatile bool STOP_Var = false;
 volatile bool Align = false;
 volatile bool Tape = false;
@@ -151,7 +153,7 @@ volatile bool Tape = false;
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
  Function
-     InitTemplateFSM
+     InitMotorPWMServiceFSM
 
  Parameters
      uint8_t : the priorty of this service
@@ -270,8 +272,6 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
   // *******************************
 
 
-  
-
   // post the initial transition event
   ThisEvent.EventType = ES_INIT;
   if (ES_PostToService(MyPriority, ThisEvent) == true)
@@ -286,7 +286,7 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
 
 /****************************************************************************
  Function
-     PostTemplateFSM
+     PostMotorPWMServiceFSM
 
  Parameters
      EF_Event_t ThisEvent , the event to post to the queue
@@ -356,7 +356,6 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         DB_printf("a = ES_Align\r\n");
         DB_printf("t = ES_Tape\r\n");
 
-        
       }
     }
     break;
@@ -368,6 +367,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
       {
         // This case is where we take the ES_NEW_COMMAND from COmmand Generetor and convert into an event for this service
         case ES_NEW_MOTOR_COMMAND:
+
         {
           // Take the Event Param (i.e the command from Command Generator) and make it an event
           ES_Event_t New_Event = MapCommandToMotorEvent(ThisEvent.EventParam);
@@ -380,7 +380,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
 
 
         case ES_STOP:
-        
+
         {
           DB_printf("Case: ES_STOP\r\n");
           // Set both to 0 PWM o fully stop
@@ -464,7 +464,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_DriveForward_half:
 
         {
-          DB_printf("Case: Drive FOrward Half\r\n");
+          DB_printf("Case: Drive Forward Half\r\n");
           // Set both to 50% PWM to move forward
           OC1RS = PR2 /2;
           OC2RS = PR2 /2;   // Set to half duty cycle
@@ -544,7 +544,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_Align:
 
         {
-          DB_printf("Case: ES_ALign\r\n");
+          DB_printf("Case: ES_Align\r\n");
           // Reset stopping Variable
           STOP_Var = false;
           
@@ -678,7 +678,7 @@ TemplateState_t QueryMotorPWMServiceFSM(void)
  ***************************************************************************/
 
 // ISR for tape and for Beam. Assume beam 
-void InitInputCapture() {
+void InitInputCapture(void) {
     // disable interrupts
     __builtin_disable_interrupts();
 
@@ -768,7 +768,7 @@ void __ISR(_TIMER_3_VECTOR, IPL5SOFT) RolloverISR(void)
 }
 
 
-void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL6AUTO) InputCaptureISR(void){
+void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL6AUTO) BeaconISR(void){
     // Read the ICxBUF into local variable
     CaptureTime = (uint16_t)IC1BUF;
 
@@ -795,7 +795,7 @@ void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL6AUTO) InputCaptureISR(void){
             //OC1RS = 0;
             //OC2RS = 0;
             
-            // Reset Aign Only
+            // Reset Align Only
             Align = false;
         }
     } 
