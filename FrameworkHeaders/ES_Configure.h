@@ -33,7 +33,7 @@
 /****************************************************************************/
 // This macro determines that nuber of services that are *actually* used in
 // a particular application. It will vary in value from 1 to MAX_NUM_SERVICES
-#define NUM_SERVICES 2
+#define NUM_SERVICES 3
 
 /****************************************************************************/
 // These are the definitions for Service 0, the lowest priority service.
@@ -70,11 +70,11 @@
 // These are the definitions for Service 2
 #if NUM_SERVICES > 2
 // the header file with the public function prototypes
-#define SERV_2_HEADER "PWMService.h"
+#define SERV_2_HEADER "CommandGenerator.h"
 // the name of the Init function
-#define SERV_2_INIT InitPWMService
+#define SERV_2_INIT InitCommandGeneratorService
 // the name of the run function
-#define SERV_2_RUN RunPWMService
+#define SERV_2_RUN RunCommandGeneratorService
 // How big should this services Queue be?
 #define SERV_2_QUEUE_SIZE 3
 #endif
@@ -284,7 +284,7 @@ typedef enum
   ES_Tape,       // drive forward until tape detected
 
   // -------- Command Generator Events ---------
-  ES_NEW_KEY
+  ES_NEW_COMMAND
 
 
 }ES_EventType_t;
@@ -331,9 +331,9 @@ typedef enum
 // priority in servicing them
 #define TIMER_UNUSED ((pPostFunc)0)
 #define TIMER0_RESP_FUNC PostADService        // AD (analog/digital) Timer
-#define TIMER1_RESP_FUNC TIMER_UNUSED      
-#define TIMER2_RESP_FUNC TIMER_UNUSED       
-#define TIMER3_RESP_FUNC TIMER_UNUSED
+#define TIMER1_RESP_FUNC PostPWMService       // PWM Timer to periodically calculate new duty cycle
+#define TIMER2_RESP_FUNC PostPWMService       // Timer to periodically print PWM to serial
+#define TIMER3_RESP_FUNC PostCommandGeneratorService  // Timer to query the command generator
 #define TIMER4_RESP_FUNC TIMER_UNUSED 
 #define TIMER5_RESP_FUNC TIMER_UNUSED  
 #define TIMER6_RESP_FUNC TIMER_UNUSED
@@ -356,6 +356,8 @@ typedef enum
 
 //#define SERVICE0_TIMER      15
 #define AD_TIMER            0
-
+#define PWM_TIMER           1
+#define PRINT_RPM_TIMER     2
+#define COMMAND_TIMER 3
 
 #endif /* ES_CONFIGURE_H */
