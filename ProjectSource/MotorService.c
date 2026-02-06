@@ -45,6 +45,73 @@
    relevant to the behavior of this state machine
 */
 
+/*
+Helper Function that takes in thh EventType from Command Generator 
+(i.e the comamnd ike 0X02) and posts event to Motor Service
+*/
+
+// Returns ES_NO_EVENT if the command is invalid / should be ignored
+ES_Event_t MapCommandToMotorEvent(uint8_t command)
+{
+    ES_Event_t e;
+    e.EventParam = 0;
+
+    // switch based on command from command generator -> map to corresponding event
+    switch (command) {
+
+        case 0x00:
+            e.EventType = ES_STOP;
+            break;
+
+        case 0x02:
+            e.EventType = ES_RotateCW_90;
+            break;
+
+        case 0x03:
+            e.EventType = ES_RotateCW_45;
+            break;
+
+        case 0x04:
+            e.EventType = ES_RotateCCW_90;
+            break;
+
+        case 0x05:
+            e.EventType = ES_RotateCCW_45;
+            break;
+
+        case 0x08:
+            e.EventType = ES_DriveForward_half;
+            break;
+
+        case 0x09:
+            e.EventType = ES_DriveForward_full;
+            break;
+
+        case 0x10:
+            e.EventType = ES_DriveBackward_half;
+            break;
+
+        case 0x11:
+            e.EventType = ES_DriveBackward_full;
+            break;
+
+        case 0x20:
+            e.EventType = ES_Align;
+            break;
+
+        case 0x40:
+            e.EventType = ES_Tape;
+            break;
+
+        default:
+            // per spec: anything else treated as 0xFF → ignore
+            e.EventType = ES_NO_EVENT;
+            break;
+    }
+
+    return e;
+}
+
 /*---------------------------- Module Variables ---------------------------*/
 // everybody needs a state variable, you may need others as well.
 // type of state variable should match htat of enum in header file
@@ -293,10 +360,24 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
     }
     break;
 
+
     case UpdatePWM:        // If current state is state one
     {
       switch (ThisEvent.EventType)
       {
+        // This case is where we take the ES_NEW_COMMAND from COmmand Generetor and convert into an event for this service
+        case ES_NEW_COMMAND:
+        {
+          // Take the Event Param (i.e the command from Command Generator) and make it an event
+          ES_Event_t New_Event = MapCommandToMotorEvent(ThisEvent.EventParam);
+
+          // Post new event
+          PostMotorPWMServiceFSM(New_Event);
+        }
+
+        break;
+
+
         case ES_STOP:
         
         {
@@ -567,6 +648,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
   }                                   // end switch on Current State
   return ReturnEvent;
 }
+
 
 /****************************************************************************
  Function

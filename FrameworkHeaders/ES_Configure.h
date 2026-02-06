@@ -281,7 +281,10 @@ typedef enum
   // -------- Sensor-driven Behaviors --------
 
   ES_Align,     // align with IR beacon
-  ES_Tape       // drive forward until tape detected
+  ES_Tape,       // drive forward until tape detected
+
+  // -------- Command Generator Events ---------
+  ES_NEW_KEY
 
 
 }ES_EventType_t;
