@@ -35,7 +35,7 @@
 /* prototypes for private functions for this service.They should be functions
    relevant to the behavior of this service
 */
-void __ISR(_SPI_1_VECTOR, IPL7SOFT) BufferFull(void);
+//void __ISR(_SPI_1_VECTOR, IPL7SOFT) BufferFull(void);
 bool CheckNewByte(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable

@@ -48,6 +48,7 @@
       <itemPath>ProjectHeaders/PWMService.h</itemPath>
       <itemPath>ProjectHeaders/MotorService.h</itemPath>
       <itemPath>ProjectHeaders/CommandGenerator.h</itemPath>
+      <itemPath>ProjectHeaders/PIC32_SPI_HAL.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -68,6 +69,7 @@
       <itemPath>ProjectSource/PWMService.c</itemPath>
       <itemPath>ProjectSource/MotorService.c</itemPath>
       <itemPath>ProjectSource/CommandGenerator.c</itemPath>
+      <itemPath>ProjectSource/PIC32_SPI_HAL_Starter.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <sourceRootList>

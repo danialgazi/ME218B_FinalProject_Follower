@@ -751,7 +751,7 @@ void InitInputCapture() {
     __builtin_enable_interrupts();
 }
 
-void __ISR(_TIMER_3_VECTOR, IPL6SOFT) RolloverISR(void) 
+void __ISR(_TIMER_3_VECTOR, IPL5SOFT) RolloverISR(void) 
 {  
     // disable interrupts
     __builtin_disable_interrupts();
@@ -767,7 +767,7 @@ void __ISR(_TIMER_3_VECTOR, IPL6SOFT) RolloverISR(void)
 }
 
 
-void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7AUTO) InputCaptureISR(void){
+void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL6AUTO) InputCaptureISR(void){
     // Read the ICxBUF into local variable
     CaptureTime = (uint16_t)IC1BUF;
 
@@ -808,7 +808,7 @@ void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7AUTO) InputCaptureISR(void){
 }
 
 
-void __ISR(_TIMER_4_VECTOR, IPL5SOFT) TapeISR(void) 
+void __ISR(_TIMER_4_VECTOR, IPL4SOFT) TapeISR(void) 
 {
     // Clear the Interrupt
     IFS0CLR = _IFS0_T4IF_MASK;
