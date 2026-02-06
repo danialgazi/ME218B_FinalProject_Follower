@@ -37,7 +37,7 @@
 /*----------------------------- Module Defines ----------------------------*/
 #define Motor1_1A LATBbits.LATB12
 #define Motor1_2A LATBbits.LATB13
-#define Motor2_3A LATBbits.LATB14
+#define Motor2_3A LATBbits.LATB10
 #define Motor2_4A LATBbits.LATB15
 
 /*---------------------------- Module Functions ---------------------------*/
@@ -199,18 +199,19 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
   //LATBbits.LATB5 = 1;  // Set pin high
 
   // L293NE -> 3A
-  //ANSELAbits.ANSB14 = 0;  // Disable analog
-  TRISBbits.TRISB14 = 0;  // 0 = output
+  //ANSELAbits.ANSB10 = 0;  // Disable analog
+  TRISBbits.TRISB10 = 0;  // 0 = output
   
   // L293NE -> EN34
-  //ANSELBbits.ANSB5 = 0;  // Disable analog
-  TRISBbits.TRISB5 = 0;  // 0 = output
+  //ANSELBbits.ANSB8 = 0;  // Disable analog
+  TRISBbits.TRISB8 = 0;  // 0 = output
 
   // ----------- Sensors ------------
   // Line Decector
-  //ANSELAbits.ANSA4 = 0;  // Disable analog
-  TRISAbits.TRISA4 = 1;  // 1 = input
-
+//  //ANSELAbits.ANSA4 = 0;  // Disable analog
+//  TRISAbits.TRISA4 = 1;  // 1 = input
+  // Dealt with in AD service -> Uses A1 pin
+  
   // Beacon
   ANSELBbits.ANSB2 = 0;  // Disable analog
   TRISBbits.TRISB2 = 1;  // 1 = input
@@ -260,7 +261,7 @@ bool InitMotorPWMServiceFSM(uint8_t Priority)
 
   RPB3R = 0b0101;        // Map OC1 to RB3 -> L293NE EN12
   //RPB4R = 0b0101;     // Map OC1 to RA3 -> L293NE 1A
-  RPB5R = 0b0101;      // Map OC2 to RA2 -> L293NE EN34
+  RPB8R = 0b0101;      // Map OC2 to RB8 -> L293NE EN34
 
 
   // **** Turn ON OC Channels ******
