@@ -7216,7 +7216,7 @@
 				)
 			)
 		)
-		(property "Value" "200k (day-time value)"
+		(property "Value" "30k"
 			(at 57.15 134.62 90)
 			(effects
 				(font
