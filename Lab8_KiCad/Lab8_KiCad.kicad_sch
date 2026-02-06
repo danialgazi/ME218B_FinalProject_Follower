@@ -4178,6 +4178,16 @@
 		)
 		(uuid "0a2118a8-c4e1-407b-9eee-641591ee52f9")
 	)
+	(text "This is the LIne Detectors A0 pin"
+		(exclude_from_sim no)
+		(at 137.668 28.194 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "83b15197-559a-488b-89e9-f66ed0799abb")
+	)
 	(text "From bench top power \nsupply (NOT breadboard)\n"
 		(exclude_from_sim no)
 		(at 43.434 19.304 0)
