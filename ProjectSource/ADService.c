@@ -167,7 +167,7 @@ ES_Event_t RunADService(ES_Event_t ThisEvent)
     // Set current potentiometer value from multiread array contents
     currentPotVal = ResultsArray[0];
 
-    DB_printf("Line Sensor Value %u\r\n", (unsigned int)currentPotVal);
+    //DB_printf("Line Sensor Value %u\r\n", (unsigned int)currentPotVal);
 
     // Reset timer
     ES_Timer_InitTimer(AD_TIMER, AD_TIMER_PERIOD);

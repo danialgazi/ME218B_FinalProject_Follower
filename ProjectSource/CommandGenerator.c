@@ -62,7 +62,7 @@ bool InitCommandGeneratorService(uint8_t Priority)
   SPISetup_BasicConfig(SPI_SPI1);
   SPISetup_SetLeader(SPI_SPI1, SPI_SMP_MID);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // max sample time
-  SPISetup_MapSDInput(SPI_SPI1, SPI_RPB5);  // RB4 SDI
+  SPISetup_MapSDInput(SPI_SPI1, SPI_RPB5);  // RB5 SDI
   SPISetup_MapSDOutput(SPI_SPI1, SPI_RPB11); // RB11 SDO
   SPISetup_MapSSOutput(SPI_SPI1, SPI_RPA0);  // ra0 SS
   SPISetup_SetClockIdleState(SPI_SPI1, SPI_CLK_HI);  // ckp = 1
