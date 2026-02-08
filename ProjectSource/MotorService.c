@@ -40,8 +40,8 @@
 #define Motor2_3A LATBbits.LATB10
 #define Motor2_4A LATBbits.LATB15
 
-#define Rotate45_Time ES_Timer_InitTimer(STOP_Timer, 1500);  // 1500 ms = 1.5 secomds
-#define Rotate90_Time ES_Timer_InitTimer(STOP_Timer, 3000);  // 1500 ms = 1.5 secomds
+#define Rotate45_Time ES_Timer_InitTimer(STOP_Timer, 750);  // 1500 ms = 1.5 secomds, half for each motor
+#define Rotate90_Time ES_Timer_InitTimer(STOP_Timer, 1500);  // 1500 ms = 1.5 secomds
 
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
@@ -415,12 +415,16 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           DB_printf("Case: RotateCW 90\r\n");
           // Rotate Code
           OC1RS = PR2 /2;   // Set to half duty cycle
-          OC2RS = 0;
+          OC2RS = PR2/ 2;  // half duty
 
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
           Motor1_2A = 0;  // Set 2A pin Low
           
+          // Make Motor 2 Go Back
+          Motor2_3A = 0;
+          Motor2_4A = 1;
+
           // Start Timer
           Rotate90_Time;
         }
@@ -434,12 +438,16 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           DB_printf("Case: RotateCW 45\r\n");
           // Rotate Code
           OC1RS = PR2 /2;   // Set to half duty cycle
-          OC2RS = 0;
+          OC2RS = PR2 / 2;
 
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
           Motor1_2A = 0;  // Set 2A pin Low
           
+          // Motor 2 go back
+          Motor2_3A = 0;
+          Motor2_4A = 1;
+
           // Start Timer
           Rotate45_Time;
         }
@@ -452,13 +460,17 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCCW 90\r\n");
           // Rotate Code
-          OC1RS = 0;
+          OC1RS = PR2/2; // half duty
           OC2RS = PR2 /2;   // Set to half duty cycle
 
-          // Make Motor 1 go forward
+          // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
           Motor2_4A = 0;  // Set 4A pin Low
           
+          // Motor 1 Back
+          Motor1_1A = 0;
+          Motor1_2A = 1;
+
           // Start Timer
           Rotate90_Time;
         }
@@ -471,13 +483,17 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCCW 45\r\n");
           // Rotate code
-          OC1RS = 0;
+          OC1RS = PR2/2;
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
           Motor2_4A = 0;  // Set 4A pin Low
           
+          // Motor 1 Back
+          Motor1_1A = 0;
+          Motor1_2A = 1;
+
           // Start Timer
           Rotate45_Time;
         }
@@ -579,12 +595,16 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           IFS0CLR = _IFS0_IC1IF_MASK;
 
           // Rotate code
-          OC1RS = 0;
+          OC1RS = PR2/2;
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
           Motor2_4A = 0;  // Set 4A pin Low
+
+          // Motor 1 Back
+          Motor1_1A = 0;
+          Motor1_2A = 1;
         }
 
         break;
