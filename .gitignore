@@ -62,3 +62,8 @@ debug/
 
 # Random MPLAB stuff
 .generated_files/
+
+
+# Attempt to stop merge conflicts
+.mk
+.xml

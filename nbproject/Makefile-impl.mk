@@ -24,7 +24,11 @@ CLEAN_SUBPROJECTS=${CLEAN_SUBPROJECTS_${SUBPROJECTS}}
 
 
 # Project Name
+<<<<<<< HEAD
 PROJECTNAME=lab8
+=======
+PROJECTNAME=Lab8Code
+>>>>>>> 6f77673a45604c576a5f84764a5b82a5706b2057
 
 # Active Configuration
 DEFAULTCONF=default
