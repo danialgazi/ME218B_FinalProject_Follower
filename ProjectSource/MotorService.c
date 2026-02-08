@@ -873,7 +873,9 @@ void __ISR(_TIMER_4_VECTOR, IPL4SOFT) TapeISR(void)
 
     TapeFound = getPotVal();
     
-    
+    // // Debug statement
+    // DB_printf("TAPE THRESHOLD: %d\n", TapeFound);
+
     if (Tape && TapeFound > BlackLineThreshold) {
         STOP_Var = true;
 
