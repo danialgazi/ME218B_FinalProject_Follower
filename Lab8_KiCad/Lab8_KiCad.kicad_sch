@@ -4440,6 +4440,14 @@
 		(uuid "01cae74e-827e-4549-a580-f7d4ecc5530a")
 	)
 	(no_connect
+		(at 259.08 142.24)
+		(uuid "4a8cfe88-2131-4953-9873-33690013aaae")
+	)
+	(no_connect
+		(at 259.08 139.7)
+		(uuid "57faaacc-6a99-4daf-bbad-12267ace6b1d")
+	)
+	(no_connect
 		(at 257.81 96.52)
 		(uuid "b952713e-f810-4937-bfa6-4c1abc842ed2")
 	)
@@ -6357,7 +6365,7 @@
 			)
 		)
 	)
-	(global_label "RB14 -> Pin 25"
+	(global_label "RB10 -> Pin 21"
 		(shape input)
 		(at 100.33 66.04 0)
 		(fields_autoplaced yes)
@@ -6379,7 +6387,7 @@
 			)
 		)
 	)
-	(global_label "RB5 -> Pin 14"
+	(global_label "RB8 -> Pin 17"
 		(shape input)
 		(at 100.33 76.2 0)
 		(fields_autoplaced yes)
