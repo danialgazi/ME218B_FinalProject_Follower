@@ -8,6 +8,7 @@ CND_BASEDIR=`pwd`
 CND_ARTIFACT_DIR_default=dist/default/production
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 CND_ARTIFACT_NAME_default=lab8.production.hex
 CND_ARTIFACT_PATH_default=dist/default/production/lab8.production.hex
 =======
@@ -18,3 +19,7 @@ CND_ARTIFACT_PATH_default=dist/default/production/Lab8Code.production.hex
 CND_ARTIFACT_NAME_default=lab8.production.hex
 CND_ARTIFACT_PATH_default=dist/default/production/lab8.production.hex
 >>>>>>> SecondTry_Combine_MotorService_And_Command
+=======
+CND_ARTIFACT_NAME_default=lab8.production.hex
+CND_ARTIFACT_PATH_default=dist/default/production/lab8.production.hex
+>>>>>>> KiCad-Editing
