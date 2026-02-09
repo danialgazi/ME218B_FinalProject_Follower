@@ -15,6 +15,9 @@
 # $ makeMP_CC="/opt/microchip/mplabc30/v3.30c/bin/pic30-gcc" ...  
 #
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> SecondTry_Combine_MotorService_And_Command
 PATH_TO_IDE_BIN=/Applications/microchip/mplabx/v6.25/MPLAB X IDE v6.25.app/Contents/Resources/mplab_ide/platform/../mplab_ide/modules/../../bin/
 # Adding MPLAB X bin directory to path.
 PATH:=/Applications/microchip/mplabx/v6.25/MPLAB X IDE v6.25.app/Contents/Resources/mplab_ide/platform/../mplab_ide/modules/../../bin/:$(PATH)
@@ -35,6 +38,7 @@ MP_AS_DIR="/Applications/microchip/xc32/v5.00/bin"
 MP_LD_DIR="/Applications/microchip/xc32/v5.00/bin"
 MP_AR_DIR="/Applications/microchip/xc32/v5.00/bin"
 DFP_DIR=/Users/danialgazi/.mchp_packs/Microchip/PIC32MX_DFP/1.4.243
+<<<<<<< HEAD
 =======
 SHELL=cmd.exe
 PATH_TO_IDE_BIN=C:/Program Files/Microchip/MPLABX/v6.25/mplab_platform/platform/../mplab_ide/modules/../../bin/
@@ -58,3 +62,5 @@ MP_LD_DIR="C:\Program Files\Microchip\xc32\v5.00\bin"
 MP_AR_DIR="C:\Program Files\Microchip\xc32\v5.00\bin"
 DFP_DIR=C:/Users/djrul/.mchp_packs/Microchip/PIC32MX_DFP/1.4.243
 >>>>>>> 6f77673a45604c576a5f84764a5b82a5706b2057
+=======
+>>>>>>> SecondTry_Combine_MotorService_And_Command

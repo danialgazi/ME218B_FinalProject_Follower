@@ -40,6 +40,9 @@
 #define Motor2_3A LATBbits.LATB10
 #define Motor2_4A LATBbits.LATB15
 
+#define Rotate45_Time ES_Timer_InitTimer(STOP_Timer, 750);  // 1500 ms = 1.5 secomds, half for each motor
+#define Rotate90_Time ES_Timer_InitTimer(STOP_Timer, 1500);  // 1500 ms = 1.5 secomds
+
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
    relevant to the behavior of this state machine
@@ -148,6 +151,9 @@ volatile bool STOP_Var = false;
 volatile bool Align = false;
 volatile bool Tape = false;
 
+
+// --------Event Conversion Variables --------- (i.e Event_new_Command)
+uint8_t Last_Copy_EventParam = 0;
 
 
 /*------------------------------ Module Code ------------------------------*/
@@ -369,11 +375,17 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         case ES_NEW_MOTOR_COMMAND:
 
         {
-          // Take the Event Param (i.e the command from Command Generator) and make it an event
-          ES_Event_t New_Event = MapCommandToMotorEvent(ThisEvent.EventParam);
+          uint8_t Copy_EventParam = ThisEvent.EventParam;
+          
+          if (Copy_EventParam != Last_Copy_EventParam) {
+            // Take the Event Param (i.e the command from Command Generator) and make it an event
+            ES_Event_t New_Event = MapCommandToMotorEvent(ThisEvent.EventParam);
 
-          // Post new event
-          PostMotorPWMServiceFSM(New_Event);
+            // Post new event
+            PostMotorPWMServiceFSM(New_Event);
+          }
+          
+          Last_Copy_EventParam = Copy_EventParam;
         }
 
         break;
@@ -403,11 +415,18 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           DB_printf("Case: RotateCW 90\r\n");
           // Rotate Code
           OC1RS = PR2 /2;   // Set to half duty cycle
-          OC2RS = 0;
+          OC2RS = PR2/ 2;  // half duty
 
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
           Motor1_2A = 0;  // Set 2A pin Low
+          
+          // Make Motor 2 Go Back
+          Motor2_3A = 0;
+          Motor2_4A = 1;
+
+          // Start Timer
+          Rotate90_Time;
         }
 
         break;
@@ -419,11 +438,18 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           DB_printf("Case: RotateCW 45\r\n");
           // Rotate Code
           OC1RS = PR2 /2;   // Set to half duty cycle
-          OC2RS = 0;
+          OC2RS = PR2 / 2;
 
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
           Motor1_2A = 0;  // Set 2A pin Low
+          
+          // Motor 2 go back
+          Motor2_3A = 0;
+          Motor2_4A = 1;
+
+          // Start Timer
+          Rotate45_Time;
         }
 
         break;
@@ -434,12 +460,19 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCCW 90\r\n");
           // Rotate Code
-          OC1RS = 0;
+          OC1RS = PR2/2; // half duty
           OC2RS = PR2 /2;   // Set to half duty cycle
 
-          // Make Motor 1 go forward
+          // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
           Motor2_4A = 0;  // Set 4A pin Low
+          
+          // Motor 1 Back
+          Motor1_1A = 0;
+          Motor1_2A = 1;
+
+          // Start Timer
+          Rotate90_Time;
         }
 
         break;
@@ -450,12 +483,19 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCCW 45\r\n");
           // Rotate code
-          OC1RS = 0;
+          OC1RS = PR2/2;
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
           Motor2_4A = 0;  // Set 4A pin Low
+          
+          // Motor 1 Back
+          Motor1_1A = 0;
+          Motor1_2A = 1;
+
+          // Start Timer
+          Rotate45_Time;
         }
 
         break;
@@ -555,12 +595,16 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           IFS0CLR = _IFS0_IC1IF_MASK;
 
           // Rotate code
-          OC1RS = 0;
+          OC1RS = PR2/2;
           OC2RS = PR2 /2;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
           Motor2_4A = 0;  // Set 4A pin Low
+
+          // Motor 1 Back
+          Motor1_1A = 0;
+          Motor1_2A = 1;
         }
 
         break;
@@ -579,7 +623,7 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
 
           // Set both to 50% PWM to move forward
           OC1RS = PR2 /2;
-          OC2RS = PR2 /2;   // Set to half duty cycle
+          OC2RS = PR2 / 1.5 ;   // Set to half duty cycle
           
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
@@ -591,7 +635,20 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         }
 
         break;
+        
+        
+        case ES_TIMEOUT:
+        {
+          // ON Timeout: STOP
+          ES_Event_t Stop_Timeout = {.EventType = ES_STOP, .EventParam = 0};
 
+          // Post new event
+          PostMotorPWMServiceFSM(Stop_Timeout);
+        }
+        
+        break;
+        
+        
         case ES_NEW_KEY: {
             DB_printf("ES_NEW_KEY received with -> %c <- in Service \r\n", (char)ThisEvent.EventParam);
             // Get the char pressed
@@ -816,7 +873,9 @@ void __ISR(_TIMER_4_VECTOR, IPL4SOFT) TapeISR(void)
 
     TapeFound = getPotVal();
     
-    
+    // // Debug statement
+    // DB_printf("TAPE THRESHOLD: %d\n", TapeFound);
+
     if (Tape && TapeFound > BlackLineThreshold) {
         STOP_Var = true;
 
