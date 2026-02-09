@@ -43,6 +43,9 @@
 #define Rotate45_Time ES_Timer_InitTimer(STOP_Timer, 750);  // 1500 ms = 1.5 secomds, half for each motor
 #define Rotate90_Time ES_Timer_InitTimer(STOP_Timer, 1500);  // 1500 ms = 1.5 secomds
 
+#define MotorMaxSpeed ((uint32_t)((PR2 * 98) / 100));     // Make Max Speed be 98% of 100% duty cycle -> I have found 100% actaullhy slows it down
+#define MotorHalfSpeed ((uint16_t)(PR2 / 2));     // Make Motor half speed 50% of PR2
+
 /*---------------------------- Module Functions ---------------------------*/
 /* prototypes for private functions for this machine.They should be functions
    relevant to the behavior of this state machine
@@ -414,8 +417,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCW 90\r\n");
           // Rotate Code
-          OC1RS = PR2 /2;   // Set to half duty cycle
-          OC2RS = PR2/ 2;  // half duty
+          OC1RS = MotorHalfSpeed;   // Set to half duty cycle
+          OC2RS = MotorHalfSpeed;  // half duty
 
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
@@ -437,8 +440,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCW 45\r\n");
           // Rotate Code
-          OC1RS = PR2 /2;   // Set to half duty cycle
-          OC2RS = PR2 / 2;
+          OC1RS = MotorHalfSpeed;   // Set to half duty cycle
+          OC2RS = MotorHalfSpeed;
 
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
@@ -460,8 +463,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCCW 90\r\n");
           // Rotate Code
-          OC1RS = PR2/2; // half duty
-          OC2RS = PR2 /2;   // Set to half duty cycle
+          OC1RS = MotorHalfSpeed; // half duty
+          OC2RS = MotorHalfSpeed;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
@@ -483,8 +486,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: RotateCCW 45\r\n");
           // Rotate code
-          OC1RS = PR2/2;
-          OC2RS = PR2 /2;   // Set to half duty cycle
+          OC1RS = MotorHalfSpeed;
+          OC2RS = MotorHalfSpeed;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
@@ -506,8 +509,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: Drive Forward Half\r\n");
           // Set both to 50% PWM to move forward
-          OC1RS = PR2 /2;
-          OC2RS = PR2 /2;   // Set to half duty cycle
+          OC1RS = MotorHalfSpeed;
+          OC2RS = MotorHalfSpeed;   // Set to half duty cycle
           
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
@@ -526,8 +529,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
            DB_printf("Case: Drive Forward Full\r\n");
           // Set both to 100% PWM to move forward
-          OC1RS = PR2;
-          OC2RS = PR2;   // Set to half duty cycle
+          OC1RS = MotorMaxSpeed;
+          OC2RS = MotorMaxSpeed;   // Set to half duty cycle
           
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
@@ -546,8 +549,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: Drive Backward Half\r\n");
           // Set both to 50% PWM
-          OC1RS = PR2 /2;
-          OC2RS = PR2 /2;   
+          OC1RS = MotorHalfSpeed;
+          OC2RS = MotorHalfSpeed;   
           
           // Make Motor 1 go backward
           Motor1_1A = 0;  // Set 1A pin high
@@ -566,8 +569,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
         {
           DB_printf("Case: Drive Backward Full\r\n");
           // Set both to 100% PWM 
-          OC1RS = PR2;
-          OC2RS = PR2;  
+          OC1RS = MotorMaxSpeed;
+          OC2RS = MotorMaxSpeed;  
           
           // Make Motor 1 go backward
           Motor1_1A = 0;  // Set 1A pin high
@@ -595,8 +598,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           IFS0CLR = _IFS0_IC1IF_MASK;
 
           // Rotate code
-          OC1RS = PR2/2;
-          OC2RS = PR2 /2;   // Set to half duty cycle
+          OC1RS = MotorHalfSpeed;
+          OC2RS = MotorHalfSpeed;   // Set to half duty cycle
 
           // Make Motor 2 go forward
           Motor2_3A = 1;  // Set 3A pin high
@@ -622,8 +625,8 @@ ES_Event_t RunMotorPWMServiceFSM(ES_Event_t ThisEvent)
           Tape = true;
 
           // Set both to 50% PWM to move forward
-          OC1RS = PR2 /2;
-          OC2RS = PR2 / 1.5 ;   // Set to half duty cycle
+          OC1RS = MotorMaxSpeed;
+          OC2RS = MotorMaxSpeed;   // Test these variables Make sure it doesn't drift
           
           // Make Motor 1 go forward
           Motor1_1A = 1;  // Set 1A pin high
