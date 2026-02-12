@@ -27,6 +27,7 @@ CLEAN_SUBPROJECTS=${CLEAN_SUBPROJECTS_${SUBPROJECTS}}
 <<<<<<< HEAD
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 PROJECTNAME=lab8
 =======
 PROJECTNAME=Lab8Code
@@ -37,6 +38,9 @@ PROJECTNAME=lab8
 =======
 PROJECTNAME=lab8
 >>>>>>> KiCad-Editing
+=======
+PROJECTNAME=Lab8Code
+>>>>>>> SecondTry_Combine_MotorService_And_Command
 
 # Active Configuration
 DEFAULTCONF=default
