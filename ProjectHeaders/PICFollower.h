@@ -5,20 +5,20 @@
 
  ****************************************************************************/
 
-#ifndef CommandGen_H
-#define CommandGen_H
+#ifndef PICFollower_H
+#define PICFollower_H
 
 #include "ES_Types.h"
 
 // Public Function Prototypes
 typedef enum
 {
-  INIT, QUERY_READY, SENDING_COMMAND
-}CommandState_t;
+  INIT, BEACON_FOUND, FINDING_BEACON, 
+}PICFollowerState_t;
 
-bool InitCommandGeneratorService(uint8_t Priority);
-bool PostCommandGeneratorService(ES_Event_t ThisEvent);
-ES_Event_t RunCommandGeneratorService(ES_Event_t ThisEvent);
+bool InitPICFollowerService(uint8_t Priority);
+bool PostPICFollowerService(ES_Event_t ThisEvent);
+ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent);
 
 #endif /* CommandGen_H */
 
