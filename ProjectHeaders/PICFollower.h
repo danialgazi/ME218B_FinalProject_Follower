@@ -11,10 +11,6 @@
 #include "ES_Types.h"
 
 // Public Function Prototypes
-typedef enum
-{
-  INIT, BEACON_FOUND, FINDING_BEACON, 
-}PICFollowerState_t;
 
 bool InitPICFollowerService(uint8_t Priority);
 bool PostPICFollowerService(ES_Event_t ThisEvent);

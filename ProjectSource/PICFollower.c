@@ -15,6 +15,7 @@
 #include "PIC32_SPI_HAL.h"
 #include <proc/p32mx170f256b.h>
 #include <sys/attribs.h>
+#include "PIC32_AD_Lib.h"
 
 
 /*----------------------------- Module Defines ----------------------------*/
@@ -62,14 +63,14 @@ bool InitPICFollowerService(uint8_t Priority)
   __builtin_disable_interrupts();
   
   // init beacon and tape pins
-  TRISAbits.RA2 = 1;  // beacon green
-  TRISAbits.RA3 = 1;  // beacon blue
-  TRISAbits.RA0 = 1;  // tape left
-  TRISAbits.RA1 = 1; // tape middle
-  TRISBbits.RB2 = 1; // tape right
-  ANSELBbits.RB2 = 1; 
-  ANSELAbits.RA0 = 1;
-  ANSELAbits.RA1 = 1;
+  TRISAbits.TRISA2 = 1;  // beacon green
+  TRISAbits.TRISA3 = 1;  // beacon blue
+  TRISAbits.TRISA0 = 1;  // tape left
+  TRISAbits.TRISA1 = 1; // tape middle
+  TRISBbits.TRISB2 = 1; // tape right
+  ANSELBbits.ANSB2 = 1; 
+  ANSELAbits.ANSA0 = 1;
+  ANSELAbits.ANSA1 = 1;
   ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI);
 
   // init input capture 1 for beacon G
@@ -115,7 +116,7 @@ bool InitPICFollowerService(uint8_t Priority)
   // init spi 
   SPISetup_DisableSPI(SPI_SPI1);
   IEC1bits.SPI1RXIE = 0; // disable interrupts in SPI
-  IPC6bits.SPI1IP = 6; // high priority
+  IPC7bits.SPI1IP = 6; // high priority
   SPISetup_BasicConfig(SPI_SPI1);
   SPISetup_SetFollower(SPI_SPI1, SPI_SMP_MID);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // max sample time
@@ -180,7 +181,6 @@ void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7SOFT) BeaconG(void) {
   while (IC1CONbits.ICBNE) { volatile uint16_t time = IC1BUF; }  // drain the time val of input capture, dont need it
   curPin_G = PORTAbits.RA2;
   if (curPin_G != ((Code & G_BEACON_BITMASK) >> G_BEACON_BIT)){ // change in state
-    ES_Event_t NewEvent;
     if (curPin_G == 1) { // detected
       Code |= G_BEACON_BITMASK; 
     }
@@ -195,7 +195,6 @@ void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void) {
   while (IC2CONbits.ICBNE) { volatile uint16_t time = IC2BUF; }  // drain the time val of input capture, dont need it
   curPin_B = PORTAbits.RA3;
   if (curPin_B != ((Code & B_BEACON_BITMASK) >> B_BEACON_BIT)){ // change in state
-    ES_Event_t NewEvent;
     if (curPin_B == 1) { // detected
       Code |= B_BEACON_BITMASK; 
     }
@@ -207,7 +206,7 @@ void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void) {
 }
 
 void __ISR(_TIMER_2_VECTOR, IPL6SOFT) Tapes(void) {
-  IFS0CLR = _IFSO_T2IF_MASK;
+  IFS0CLR = _IFS0_T2IF_MASK;
   UpdateTapeVals();
   if (TapeSenseM > TapeThreshold) { // middle tape detected
     Code |= TAPE_MIDDLE_BITMASK;
