@@ -15,7 +15,7 @@
 #include "PIC32_SPI_HAL.h"
 #include <proc/p32mx170f256b.h>
 #include <sys/attribs.h>
-#include "MotorService.h"
+
 
 /*----------------------------- Module Defines ----------------------------*/
 // bit masks
@@ -160,6 +160,7 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
   for (uint32_t i = 0; i < 1000000; i++) {} // delay
+  DB_printf("Sending Code: %d", Code);
   ES_Event_t NewEvent;
   NewEvent.EventType = ES_NO_EVENT;
   PostPICFollowerService(NewEvent);
