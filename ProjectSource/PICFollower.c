@@ -5,6 +5,8 @@
  Notes
  Receives changes in beacon and tape sensor statuses and sends to PIC Leader
 
+ Author:
+ Mariam Colborn 2/16/26
 ****************************************************************************/
 #include "ES_Configure.h"
 #include "ES_Framework.h"
@@ -16,12 +18,14 @@
 #include "MotorService.h"
 
 /*----------------------------- Module Defines ----------------------------*/
+// bit masks
 #define G_BEACON_BITMASK        (1u << 0)
 #define B_BEACON_BITMASK        (1u << 1)
 #define TAPE_MIDDLE_BITMASK       (1u << 2)
 #define TAPE_LEFT_BITMASK      (1u << 3)
 #define TAPE_RIGHT_BITMASK     (1u << 4)
 
+// bit positions
 #define G_BEACON_BIT            0
 #define B_BEACON_BIT            1
 #define TAPE_MIDDLE_BIT         2
@@ -38,15 +42,15 @@ void UpdateTapeVals(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-static volatile uint8_t Code;
-static uint8_t QueryByte;
-static volatile uint8_t curPin_G;
-static volatile uint8_t curPin_B;
-static volatile uint32_t TapeSenseM;
+static volatile uint8_t Code;  // code of bits that will be sent to leader. 0 indicates not detected, 1 indicates detected
+static uint8_t QueryByte;  // junk value for reading leader query, need somewhere to store it
+static volatile uint8_t curPin_G;  // status of beacon green detected
+static volatile uint8_t curPin_B;  // status of beacon blue detected
+static volatile uint32_t TapeSenseM; 
 static volatile uint32_t TapeSenseL;
 static volatile uint32_t TapeSenseR;
 static volatile uint32_t TapeThreshold = 800;  // val to start with
-static volatile uint32_t InitReading = 0; 
+static volatile uint32_t InitReading = 0;  // starting tape val of 0
 static volatile uint32_t ADC_Results[3];  // array of tape sensor results
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
@@ -129,11 +133,38 @@ bool InitPICFollowerService(uint8_t Priority)
   
   Code = 0;
   SPI1BUF = Code;
+  TapeSenseL = InitReading;
+  TapeSenseM = InitReading;
+  TapeSenseR = InitReading;
   __builtin_enable_interrupts();
   MyPriority = Priority;
-  return true;
+    ThisEvent.EventType = ES_INIT;
+  if (ES_PostToService(MyPriority, ThisEvent) == true)
+  {
+    return true;
+  }
+  else
+  {
+    return false;
+  }
 }
 
+
+bool PostPICFollowerService(ES_Event_t ThisEvent)
+{
+  return ES_PostToService(MyPriority, ThisEvent);
+}
+
+ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
+{
+  ES_Event_t ReturnEvent;
+  ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
+  for (uint32_t i = 0; i < 1000000; i++) {} // delay
+  ES_Event_t NewEvent;
+  NewEvent.EventType = ES_NO_EVENT;
+  PostPICFollowerService(NewEvent);
+  return ReturnEvent;
+}
 /***************************************************************************
  private functions
  ***************************************************************************/
