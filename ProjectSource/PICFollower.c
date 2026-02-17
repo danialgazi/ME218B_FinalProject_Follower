@@ -27,13 +27,14 @@
 #define TAPE_MIDDLE_BIT         2
 #define TAPE_LEFT_BIT           3
 #define TAPE_RIGHT_BIT          4
+
+
 /*---------------------------- Module Functions ---------------------------*/
 void __ISR(_SPI_1_VECTOR, IPL5SOFT) SetDetection(void);
 void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7SOFT) BeaconG(void);
 void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void);
-//void __ISR(_TIMER_2_VECTOR, IPL6SOFT) TapeM(void);
-//void __ISR(_TIMER_3_VECTOR, IPL6SOFT) TapeL(void);
-//void __ISR(_TIMER_4_VECTOR, IPL6SOFT) TapeR(void);
+void __ISR(_TIMER_2_VECTOR, IPL6SOFT) Tapes(void);
+void UpdateTapeVals(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
@@ -41,9 +42,12 @@ static volatile uint8_t Code;
 static uint8_t QueryByte;
 static volatile uint8_t curPin_G;
 static volatile uint8_t curPin_B;
-static volatile uint8_t curPin_M;
-static volatile uint8_t curPin_L;
-static volatile uint8_t curPin_R;
+static volatile uint32_t TapeSenseM;
+static volatile uint32_t TapeSenseL;
+static volatile uint32_t TapeSenseR;
+static volatile uint32_t TapeThreshold = 800;  // val to start with
+static volatile uint32_t InitReading = 0; 
+static volatile uint32_t ADC_Results[3];  // array of tape sensor results
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
 
@@ -62,6 +66,7 @@ bool InitPICFollowerService(uint8_t Priority)
   ANSELBbits.RB2 = 1; 
   ANSELAbits.RA0 = 1;
   ANSELAbits.RA1 = 1;
+  ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI);
 
   // init input capture 1 for beacon G
   IC1CONbits.ON = 0;       // disable before config
@@ -90,11 +95,11 @@ bool InitPICFollowerService(uint8_t Priority)
   IEC0SET = _IEC0_IC2IE_MASK;     // Enable
   IC2CONbits.ON = 1; 
 
-/*
-  // init timer 2 for middle tape
-  IPC2bits.T2IP = 6;
-  // set sub priority
+
+  // init timer 2 for tapes
   T2CONbits.ON = 0;
+  IEC0CLR = _IEC0_T2IE_MASK;   // Disable
+  IPC2bits.T2IP = 6;
   T2CONbits.TCKPS = 0b011; // 1:8 prescaler
   PR2 = 4999; // 500 Hz -> Fires every 2 ms
   TMR2 = 0;
@@ -102,28 +107,6 @@ bool InitPICFollowerService(uint8_t Priority)
   IEC0SET = _IEC0_T2IE_MASK;
   T2CONbits.ON = 1;
 
-  // init timer 3 for left tape
-  IPC3bits.T3IP = 6;
-  // set sub priority
-  T3CONbits.ON = 0;
-  T3CONbits.TCKPS = 0b011; // 1:8 prescaler
-  PR3 = 4999; // 500 Hz -> Fires every 2 ms
-  TMR3 = 0;
-  IFS0CLR = _IFS0_T3IF_MASK;
-  IEC0SET = _IEC0_T3IE_MASK;
-  T3CONbits.ON = 1;
-
-  // init timer 4 for right tape
-  IPC4bits.T4IP = 6;
-  // set subpriority
-  T4CONbits.ON = 0;
-  T4CONbits.TCKPS = 0b011; // 1:8 prescaler
-  PR4 = 4999; // 500 Hz -> Fires every 2 ms
-  TMR4 = 0;
-  IFS0CLR = _IFS0_T4IF_MASK;
-  IEC0SET = _IEC0_T4IE_MASK;
-  T4CONbits.ON = 1;
-*/
 
   // init spi 
   SPISetup_DisableSPI(SPI_SPI1);
@@ -191,11 +174,35 @@ void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void) {
   IFS0CLR = _IFS0_IC2IF_MASK;
 }
 
-//void __ISR(_TIMER_2_VECTOR, IPL6SOFT) TapeM(void) {}
+void __ISR(_TIMER_2_VECTOR, IPL6SOFT) Tapes(void) {
+  IFS0CLR = _IFSO_T2IF_MASK;
+  UpdateTapeVals();
+  if (TapeSenseM > TapeThreshold) { // middle tape detected
+    Code |= TAPE_MIDDLE_BITMASK;
+  }
+  if (TapeSenseM <= TapeThreshold) {
+    Code &= ~TAPE_MIDDLE_BITMASK;
+  }
+    if (TapeSenseL > TapeThreshold) { // left tape detected
+    Code |= TAPE_LEFT_BITMASK;
+  }
+  if (TapeSenseL <= TapeThreshold) {
+    Code &= ~TAPE_LEFT_BITMASK;
+  }
+    if (TapeSenseR > TapeThreshold) { // right tape detected
+    Code |= TAPE_RIGHT_BITMASK;
+  }
+  if (TapeSenseR <= TapeThreshold) {
+    Code &= ~TAPE_RIGHT_BITMASK;
+  }
+}
 
-//void __ISR(_TIMER_3_VECTOR, IPL6SOFT) TapeL(void) {}
-
-//void __ISR(_TIMER_4_VECTOR, IPL6SOFT) TapeR(void) {}
+void UpdateTapeVals(void){
+  ADC_MultiRead(ADC_Results);
+  TapeSenseL = ADC_Results[0];
+  TapeSenseM = ADC_Results[1];
+  TapeSenseR = ADC_Results[2];
+}
 /*------------------------------- Footnotes -------------------------------*/
 /*------------------------------ End of file ------------------------------*/
 
