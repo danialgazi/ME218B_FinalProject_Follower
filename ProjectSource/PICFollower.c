@@ -32,7 +32,7 @@
 #define TAPE_MIDDLE_BIT         2
 #define TAPE_LEFT_BIT           3
 #define TAPE_RIGHT_BIT          4
-
+#define FOLLOWER_TIMER      0
 
 /*---------------------------- Module Functions ---------------------------*/
 void __ISR(_SPI_1_VECTOR, IPL5SOFT) SetDetection(void);
@@ -131,7 +131,7 @@ bool InitPICFollowerService(uint8_t Priority)
   SPI1STATbits.SPIROV = 0;
   IFS1bits.SPI1RXIF = 0; // clear interrupts
   IEC1bits.SPI1RXIE = 1;  // enable interrupts
-  
+  ES_Timer_InitTimer(FOLLOWER_TIMER, 200);
   Code = 0;
   SPI1BUF = Code;
   TapeSenseL = InitReading;
@@ -158,13 +158,13 @@ bool PostPICFollowerService(ES_Event_t ThisEvent)
 
 ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
 {
+       DB_printf("HI");
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
-  for (uint32_t i = 0; i < 1000000; i++) {} // delay
-  DB_printf("Sending Code: %d", Code);
-  ES_Event_t NewEvent;
-  NewEvent.EventType = ES_NO_EVENT;
-  PostPICFollowerService(NewEvent);
+  if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == FOLLOWER_TIMER) {
+      DB_printf("Sending Code: %d", Code);
+      ES_Timer_InitTimer(FOLLOWER_TIMER, 200);
+  }
   return ReturnEvent;
 }
 /***************************************************************************
