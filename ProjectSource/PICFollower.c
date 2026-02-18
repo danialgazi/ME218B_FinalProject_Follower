@@ -50,9 +50,9 @@ static volatile uint8_t curPin_B;  // status of beacon blue detected
 static volatile uint32_t TapeSenseM; 
 static volatile uint32_t TapeSenseL;
 static volatile uint32_t TapeSenseR;
-static volatile uint32_t TapeThreshold = 800;  // val to start with
+static uint32_t TapeThreshold = 800;  // val to start with
 static volatile uint32_t InitReading = 0;  // starting tape val of 0
-static volatile uint32_t ADC_Results[3];  // array of tape sensor results
+static uint32_t ADC_Results[3];  // array of tape sensor results
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
 
@@ -118,7 +118,7 @@ bool InitPICFollowerService(uint8_t Priority)
   IEC1bits.SPI1RXIE = 0; // disable interrupts in SPI
   IPC7bits.SPI1IP = 6; // high priority
   SPISetup_BasicConfig(SPI_SPI1);
-  SPISetup_SetFollower(SPI_SPI1, SPI_SMP_MID);
+  SPISetup_SetFollower(SPI_SPI1);
   SPISetup_SetBitTime(SPI_SPI1, 10000); // max sample time
   SPISetup_MapSDOutput(SPI_SPI1, SPI_RPB5);  // RB5 SDO
   SPISetup_MapSDInput(SPI_SPI1, SPI_RPB8); // RB8 SDI
