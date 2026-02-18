@@ -72,6 +72,8 @@ bool InitPICFollowerService(uint8_t Priority)
   ANSELBbits.ANSB2 = 1; 
   ANSELAbits.ANSA0 = 1;
   ANSELAbits.ANSA1 = 1;
+  ANSELBbits.ANSB3 = 0;  // ss as digital
+  ANSELBbits.ANSB14 = 0; // clock digital
   ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI);
 
   // init input capture 1 for beacon G
@@ -132,10 +134,14 @@ bool InitPICFollowerService(uint8_t Priority)
   SPI1STATbits.SPIROV = 0;
   IFS1bits.SPI1RXIF = 0; // clear interrupts
   IEC1bits.SPI1RXIE = 1;  // enable interrupts
+  
   Code = 0;
   TapeSenseL = InitReading;
   TapeSenseM = InitReading;
   TapeSenseR = InitReading;
+  LATBbits.LATB12 = 0;
+  TRISBbits.TRISB12 = 0;
+  ANSELBbits.ANSB12 = 0;
   __builtin_enable_interrupts();
   MyPriority = Priority;
   ThisEvent.EventType = ES_INIT;
@@ -159,12 +165,11 @@ bool PostPICFollowerService(ES_Event_t ThisEvent)
 ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
 {
   ES_Event_t ReturnEvent;
-    DB_printf("Sending Code: %d\n", Code);
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == FOLLOWER_TIMER) {
       DB_printf("Sending Code: %d\n", Code);
       QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
-      SPIOperate_SPI1_Send8(Code);
+      //SPIOperate_SPI1_Send8(Code);
       ES_Timer_InitTimer(FOLLOWER_TIMER, 200);
   }
   return ReturnEvent;
@@ -173,10 +178,12 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
  private functions
  ***************************************************************************/
 void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void) {
+    LATBbits.LATB12 = 1;
     if (SPI1STATbits.SPIROV == 1) {SPI1STATbits.SPIROV = 0;}  // clear overflow flag
     QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
     SPI1BUF = Code;
     IFS1bits.SPI1RXIF = 0;  // clear flag 
+    LATBbits.LATB12 = 0;
 }
 
 void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) BeaconG(void) {
