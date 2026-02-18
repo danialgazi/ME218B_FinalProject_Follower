@@ -32,13 +32,14 @@
 #define TAPE_MIDDLE_BIT         2
 #define TAPE_LEFT_BIT           3
 #define TAPE_RIGHT_BIT          4
-#define FOLLOWER_TIMER      0
+
+#define FOLLOWER_TIMER          1
 
 /*---------------------------- Module Functions ---------------------------*/
-void __ISR(_SPI_1_VECTOR, IPL5SOFT) SetDetection(void);
-void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7SOFT) BeaconG(void);
-void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void);
-void __ISR(_TIMER_2_VECTOR, IPL6SOFT) Tapes(void);
+void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void);
+//void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) BeaconG(void);
+void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL5SOFT) BeaconB(void);
+void __ISR(_TIMER_2_VECTOR, IPL4SOFT) Tapes(void);
 void UpdateTapeVals(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
@@ -76,7 +77,7 @@ bool InitPICFollowerService(uint8_t Priority)
   // init input capture 1 for beacon G
   IC1CONbits.ON = 0;       // disable before config
   IEC0CLR = _IEC0_IC1IE_MASK;     // Disable
-  IPC1bits.IC1IP = 7;
+  IPC1bits.IC1IP = 5;
   IPC2bits.IC2IS = 0;  // subpriority 0
   IC1Rbits.IC1R = 0;
   IC1CONbits.ICI = 0;      // interrupt on every capture
@@ -89,7 +90,7 @@ bool InitPICFollowerService(uint8_t Priority)
   // init input capture 2 for beacon B
   IC2CONbits.ON = 0;       // disable before config
   IEC0CLR = _IEC0_IC2IE_MASK;     // Disable
-  IPC2bits.IC2IP = 7;
+  IPC2bits.IC2IP = 5;
   IPC2bits.IC2IS = 1;  // subpriority 1
   IC2Rbits.IC2R = 0;
   IC2CONbits.ON = 0;       // disable before config
@@ -104,7 +105,7 @@ bool InitPICFollowerService(uint8_t Priority)
   // init timer 2 for tapes
   T2CONbits.ON = 0;
   IEC0CLR = _IEC0_T2IE_MASK;   // Disable
-  IPC2bits.T2IP = 6;
+  IPC2bits.T2IP = 4;
   T2CONbits.TCKPS = 0b011; // 1:8 prescaler
   PR2 = 4999; // 500 Hz -> Fires every 2 ms
   TMR2 = 0;
@@ -131,15 +132,14 @@ bool InitPICFollowerService(uint8_t Priority)
   SPI1STATbits.SPIROV = 0;
   IFS1bits.SPI1RXIF = 0; // clear interrupts
   IEC1bits.SPI1RXIE = 1;  // enable interrupts
-  ES_Timer_InitTimer(FOLLOWER_TIMER, 200);
   Code = 0;
-  SPI1BUF = Code;
   TapeSenseL = InitReading;
   TapeSenseM = InitReading;
   TapeSenseR = InitReading;
   __builtin_enable_interrupts();
   MyPriority = Priority;
-    ThisEvent.EventType = ES_INIT;
+  ThisEvent.EventType = ES_INIT;
+  ES_Timer_InitTimer(FOLLOWER_TIMER, 200);
   if (ES_PostToService(MyPriority, ThisEvent) == true)
   {
     return true;
@@ -158,11 +158,13 @@ bool PostPICFollowerService(ES_Event_t ThisEvent)
 
 ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
 {
-       DB_printf("HI");
   ES_Event_t ReturnEvent;
+    DB_printf("Sending Code: %d\n", Code);
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == FOLLOWER_TIMER) {
-      DB_printf("Sending Code: %d", Code);
+      DB_printf("Sending Code: %d\n", Code);
+      QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
+      SPIOperate_SPI1_Send8(Code);
       ES_Timer_InitTimer(FOLLOWER_TIMER, 200);
   }
   return ReturnEvent;
@@ -170,14 +172,14 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
 /***************************************************************************
  private functions
  ***************************************************************************/
-void __ISR(_SPI_1_VECTOR, IPL5SOFT) SetDetection(void) {
+void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void) {
     if (SPI1STATbits.SPIROV == 1) {SPI1STATbits.SPIROV = 0;}  // clear overflow flag
     QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
     SPI1BUF = Code;
     IFS1bits.SPI1RXIF = 0;  // clear flag 
 }
 
-void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7SOFT) BeaconG(void) {
+void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) BeaconG(void) {
   while (IC1CONbits.ICBNE) { volatile uint16_t time = IC1BUF; }  // drain the time val of input capture, dont need it
   curPin_G = PORTAbits.RA2;
   if (curPin_G != ((Code & G_BEACON_BITMASK) >> G_BEACON_BIT)){ // change in state
@@ -191,10 +193,10 @@ void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL7SOFT) BeaconG(void) {
   IFS0CLR = _IFS0_IC1IF_MASK;
 }
 
-void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void) {
+void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL5SOFT) BeaconB(void) {
   while (IC2CONbits.ICBNE) { volatile uint16_t time = IC2BUF; }  // drain the time val of input capture, dont need it
   curPin_B = PORTAbits.RA3;
-  if (curPin_B != ((Code & B_BEACON_BITMASK) >> B_BEACON_BIT)){ // change in state
+  if (curPin_B != ((Code & B_BEACON_BITMASK) != 0)){ // change in state
     if (curPin_B == 1) { // detected
       Code |= B_BEACON_BITMASK; 
     }
@@ -205,7 +207,7 @@ void __ISR(_INPUT_CAPTURE_2_VECTOR, IPL7SOFT) BeaconB(void) {
   IFS0CLR = _IFS0_IC2IF_MASK;
 }
 
-void __ISR(_TIMER_2_VECTOR, IPL6SOFT) Tapes(void) {
+void __ISR(_TIMER_2_VECTOR, IPL4SOFT) Tapes(void) {
   IFS0CLR = _IFS0_T2IF_MASK;
   UpdateTapeVals();
   if (TapeSenseM > TapeThreshold) { // middle tape detected
