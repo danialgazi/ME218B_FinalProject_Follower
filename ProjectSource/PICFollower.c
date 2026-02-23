@@ -52,9 +52,9 @@
 void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void);
 void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) Beacons(void);
 void __ISR(_TIMER_2_VECTOR, IPL4SOFT) Tapes(void);
-void __ISR(_TIMER_3_VECTOR, IPL3SOFT) RolloverISR(void) 
+void __ISR(_TIMER_3_VECTOR, IPL3SOFT) RolloverISR(void); 
 void UpdateTapeVals(void);
-void PrintBinary(uint8_t);
+void PrintCode(uint8_t);
 uint32_t AbsDiff(uint32_t a, uint32_t b);
 void UpdateBeacon(void);
 void BeaconTimeout(void);
@@ -162,9 +162,6 @@ bool InitPICFollowerService(uint8_t Priority)
   TapeSenseL = InitReading;
   TapeSenseM = InitReading;
   TapeSenseR = InitReading;
-  LATBbits.LATB12 = 0;
-  TRISBbits.TRISB12 = 0;
-  ANSELBbits.ANSB12 = 0;
   __builtin_enable_interrupts();
   MyPriority = Priority;
   ThisEvent.EventType = ES_INIT;
@@ -191,6 +188,7 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == FOLLOWER_TIMER) {
       DB_printf("Beacon Frequency: %d\n", BeaconFreq);
+      BeaconTimeout();
       UpdateBeacon();
       //QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
       ES_Timer_InitTimer(FOLLOWER_TIMER, 20);
@@ -210,15 +208,15 @@ void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void) {
 }
 
 void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) Beacons(void) {
-  while (IC1CONbits.ICBNE) { CaptureTime = IC1BUF; }  // drain the time val of input capture, dont need it
+  while (IC1CONbits.ICBNE) { CaptureTime = IC1BUF; } 
   if (IFS0bits.T3IF && (CaptureTime < 0x8000u)) { // check for rollovers
         RolloverCount++;
         IFS0CLR = _IFS0_T3IF_MASK;
     }
     NewCaptureTime = (RolloverCount << 16) | (uint32_t)CaptureTime;
     if (PrevCaptureTime != 0) {     // Not first time around
-      if (PeriodTicks != 0) {
-        PeriodTicks = NewCaptureTime - PrevCaptureTime;
+      PeriodTicks = NewCaptureTime - PrevCaptureTime;
+        if (PeriodTicks != 0) {
         BeaconFreq = 2500000UL / PeriodTicks; 
       }
      }
@@ -310,13 +308,13 @@ void UpdateBeacon(void) {
 
 // check if beacon is no longer detected
 void BeaconTimeout(void) {
-  uint32_t curTime = CaptureTime;
-  uint32_t ticksSince = curTime - LastCaptureTime;
-  if (LastCaptureTime != 0 && ticksSince > TIMEOUT_TICKS) { // if the difference between current time and the last capture is large enough, beacon gone
+  uint32_t curTime = (RolloverCount << 16) | (uint32_t)TMR3;
+  uint32_t ticksSince = curTime - NewCaptureTime;
+  if (NewCaptureTime != 0 && ticksSince > TIMEOUT_TICKS) { // if the difference between current time and the last capture is large enough, beacon gone
     uint8_t code = Code;
     code &= ~(G_BEACON_BITMASK | B_BEACON_BITMASK | L_BEACON_BITMASK | R_BEACON_BITMASK);
     Code = code;
-  }`
+  }
 }
 
 uint32_t AbsDiff(uint32_t a, uint32_t b)
@@ -338,7 +336,7 @@ void UpdateTapeVals(void){
   TapeSenseR = ADC_Results[2];
 }
 /*------------------------------- Print Helpers -------------------------------*/
-void PrintBinary(uint8_t code)
+void PrintCode(uint8_t code)
 {
     DB_printf("Code bits: ");
     if (code & G_BEACON_BITMASK)

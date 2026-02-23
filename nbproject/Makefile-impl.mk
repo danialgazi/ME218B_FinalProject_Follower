@@ -24,7 +24,7 @@ CLEAN_SUBPROJECTS=${CLEAN_SUBPROJECTS_${SUBPROJECTS}}
 
 
 # Project Name
-PROJECTNAME=Follower Framework
+PROJECTNAME=me218b_project_follower
 
 # Active Configuration
 DEFAULTCONF=default
