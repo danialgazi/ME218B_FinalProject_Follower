@@ -42,7 +42,7 @@
 #define B_BEACON_FREQ           1427
 #define L_BEACON_FREQ           2000
 #define R_BEACON_FREQ           909
-#define DEADBAND                50 
+#define DEADBAND                10 
 
 #define FOLLOWER_TIMER          1
 #define TIMEOUT_TICKS           100000UL // 40 ms = 100,000 ticks
@@ -107,7 +107,7 @@ bool InitPICFollowerService(uint8_t Priority)
   IEC0CLR = _IEC0_IC1IE_MASK;     // Disable
   IPC1bits.IC1IP = 5;
   IPC1bits.IC1IS = 0;  // subpriority 0
-  IC1Rbits.IC1R = 0;
+  IC1Rbits.IC1R = 0;  // ra2, pin 9
   IC1CONbits.ICI = 0;      // interrupt on every capture
   IC1CONbits.C32 = 0;      // 16-bit capture mode
   IC1CONbits.ICM = 0b011;  // capture every rising edge
@@ -187,11 +187,11 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == FOLLOWER_TIMER) {
-      DB_printf("Beacon Frequency: %d\n", BeaconFreq);
+      //DB_printf("Beacon Frequency: %d\n", BeaconFreq);
+      PrintCode(Code);
       BeaconTimeout();
       UpdateBeacon();
-      //QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
-      ES_Timer_InitTimer(FOLLOWER_TIMER, 20);
+      ES_Timer_InitTimer(FOLLOWER_TIMER, 500);
   }
   return ReturnEvent;
 }
@@ -281,27 +281,10 @@ void UpdateBeacon(void) {
     MaskToUse = R_BEACON_BITMASK;
   }
 
-  // check if beacon is consistent
-  static uint8_t Confidence = 0;
-  static uint8_t LastMask = 0;
   if (closest <= DEADBAND) {
-    if (MaskToUse == LastMask) {
-        if (Confidence < CONFIDENCE_MAX) {
-            Confidence++;
-        }
-    } else {
-        LastMask = MaskToUse;
-        Confidence = 1;
-    }
-  } else {
-      if (Confidence > 0) {
-        Confidence--;
-    }
-  }
-  if (Confidence >= CONFIDENCE_MAX) {
     uint8_t LocalCode = Code;
     LocalCode &= ~(G_BEACON_BITMASK | B_BEACON_BITMASK | L_BEACON_BITMASK | R_BEACON_BITMASK);
-    LocalCode |= LastMask;
+    LocalCode |= MaskToUse;
     Code = LocalCode;
   }
 }
@@ -311,6 +294,7 @@ void BeaconTimeout(void) {
   uint32_t curTime = (RolloverCount << 16) | (uint32_t)TMR3;
   uint32_t ticksSince = curTime - NewCaptureTime;
   if (NewCaptureTime != 0 && ticksSince > TIMEOUT_TICKS) { // if the difference between current time and the last capture is large enough, beacon gone
+    BeaconFreq = 0;
     uint8_t code = Code;
     code &= ~(G_BEACON_BITMASK | B_BEACON_BITMASK | L_BEACON_BITMASK | R_BEACON_BITMASK);
     Code = code;
@@ -338,12 +322,11 @@ void UpdateTapeVals(void){
 /*------------------------------- Print Helpers -------------------------------*/
 void PrintCode(uint8_t code)
 {
-    DB_printf("Code bits: ");
+    DB_printf("Code: %d ", code);
     if (code & G_BEACON_BITMASK)
     {
         DB_printf("Green Beacon Detected\n");
     }
-
     if (code & B_BEACON_BITMASK)
     {
         DB_printf("Blue Beacon Detected\n");
