@@ -159,7 +159,7 @@ bool InitPICFollowerService(uint8_t Priority)
   SPISetup_SetClockIdleState(SPI_SPI2, SPI_CLK_HI);  // ckp = 1
   SPISetup_SetActiveEdge(SPI_SPI2, SPI_SECOND_EDGE); // cke = 0
   SPISetEnhancedBuffer(SPI_SPI2, false);
-  SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);  // 16 bit transfer
+  SPISetup_SetXferWidth(SPI_SPI2, SPI_16BIT);  // 16 bit transfer
   SPISetup_EnableSPI(SPI_SPI2);
   SPI2STATbits.SPIROV = 0;
   IFS1bits.SPI2RXIF = 0; // clear interrupts
