@@ -27,6 +27,8 @@
 #define TAPE_MIDDLE_BITMASK    (1u << 4)
 #define TAPE_LEFT_BITMASK      (1u << 5)
 #define TAPE_RIGHT_BITMASK     (1u << 6)
+#define TAPE_BACKLEFT_BITMASK  (1u << 7)
+#define TAPE_BACKRIGHT_BITMASK (1u << 8)
 
 // bit positions
 #define G_BEACON_BIT            0
@@ -36,6 +38,8 @@
 #define TAPE_MIDDLE_BIT         4
 #define TAPE_LEFT_BIT           5
 #define TAPE_RIGHT_BIT          6
+#define TAPE_BACKLEFT_BIT       7
+#define TAPE_BACKRIGHT_BIT      8
 
 // frequencies
 #define G_BEACON_FREQ           3333 
@@ -46,7 +50,6 @@
 
 #define FOLLOWER_TIMER          1
 #define TIMEOUT_TICKS           100000UL // 40 ms = 100,000 ticks
-#define CONFIDENCE_MAX          6 // how many times the beacon freq matches target freq for it to be detected
 
 /*---------------------------- Module Functions ---------------------------*/
 void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void);
@@ -54,18 +57,17 @@ void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) Beacons(void);
 void __ISR(_TIMER_2_VECTOR, IPL4SOFT) Tapes(void);
 void __ISR(_TIMER_3_VECTOR, IPL3SOFT) RolloverISR(void); 
 void UpdateTapeVals(void);
-void PrintCode(uint8_t);
+void PrintCode(uint16_t);
 uint32_t AbsDiff(uint32_t a, uint32_t b);
 void UpdateBeacon(void);
 void BeaconTimeout(void);
 /*---------------------------- Module Variables ---------------------------*/
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
-static volatile uint8_t Code;  // code of bits that will be sent to leader. 0 indicates not detected, 1 indicates detected
+static volatile uint16_t Code;  // code of bits that will be sent to leader. 0 indicates not detected, 1 indicates detected
 static uint8_t QueryByte;  // junk value for reading leader query, need somewhere to store it
 
 // Beacon
-static volatile uint8_t curPin_Beacon;  // status of beacon pin
 static volatile uint16_t CaptureTime;
 static volatile uint32_t NewCaptureTime;
 static volatile uint32_t PrevCaptureTime = 0;
@@ -77,9 +79,11 @@ static volatile uint32_t BeaconFreq;
 static volatile uint32_t TapeSenseM; 
 static volatile uint32_t TapeSenseL;
 static volatile uint32_t TapeSenseR;
+static volatile uint32_t TapeSenseBL;
+static volatile uint32_t TapeSenseBR;
 static uint32_t TapeThreshold = 800;  // val to start with
 static volatile uint32_t InitReading = 0;  // starting tape val of 0
-static uint32_t ADC_Results[3];  // array of tape sensor results
+static uint32_t ADC_Results[5];  // array of tape sensor results
 /*------------------------------ Module Code ------------------------------*/
 /****************************************************************************
 
@@ -90,17 +94,20 @@ bool InitPICFollowerService(uint8_t Priority)
   __builtin_disable_interrupts();
   
   // init beacon and tape pins
-  TRISAbits.TRISA2 = 1;  // beacon green
-  TRISAbits.TRISA3 = 1;  // beacon blue
+  TRISAbits.TRISA2 = 1;  // beacon output
   TRISAbits.TRISA0 = 1;  // tape left
   TRISAbits.TRISA1 = 1; // tape middle
   TRISBbits.TRISB2 = 1; // tape right
-  ANSELBbits.ANSB2 = 1; 
+  TRISBbits.TRISB3 = 1; // tape back left
+  TRISBbits.TRISB12 = 1; // tape back right
   ANSELAbits.ANSA0 = 1;
   ANSELAbits.ANSA1 = 1;
-  ANSELBbits.ANSB3 = 0;  // ss as digital
-  ANSELBbits.ANSB14 = 0; // clock digital
-  ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI);
+  ANSELBbits.ANSB2 = 1; 
+  ANSELBbits.ANSB3 = 1;
+  ANSELBbits.ANSB12 = 1;
+  ANSELBbits.ANSA3 = 0;  // ra3 ss as digital
+  ANSELBbits.ANSB15 = 0; // rb15 clock digital
+  ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI | BIT5HI | BIT12HI);
 
   // init input capture 1 for beacons
   IC1CONbits.ON = 0;       // disable before config
@@ -140,28 +147,30 @@ bool InitPICFollowerService(uint8_t Priority)
   T3CONbits.ON = 1;     // Start Timer 3
 
   // init spi 
-  SPISetup_DisableSPI(SPI_SPI1);
-  IEC1bits.SPI1RXIE = 0; // disable interrupts in SPI
-  IPC7bits.SPI1IP = 6; // high priority
-  SPISetup_BasicConfig(SPI_SPI1);
-  SPISetup_SetFollower(SPI_SPI1);
-  SPISetup_SetBitTime(SPI_SPI1, 10000); // max sample time
-  SPISetup_MapSDOutput(SPI_SPI1, SPI_RPB5);  // RB5 SDO
-  SPISetup_MapSDInput(SPI_SPI1, SPI_RPB8); // RB8 SDI
-  SPISetup_MapSSInput(SPI_SPI1, SPI_RPB3);  // rb3 SS
-  SPISetup_SetClockIdleState(SPI_SPI1, SPI_CLK_HI);  // ckp = 1
-  SPISetup_SetActiveEdge(SPI_SPI1, SPI_SECOND_EDGE); // cke = 0
-  SPISetEnhancedBuffer(SPI_SPI1, false);
-  SPISetup_SetXferWidth(SPI_SPI1, SPI_8BIT);  // 8 bit transfer
-  SPISetup_EnableSPI(SPI_SPI1);
-  SPI1STATbits.SPIROV = 0;
-  IFS1bits.SPI1RXIF = 0; // clear interrupts
-  IEC1bits.SPI1RXIE = 1;  // enable interrupts
+  SPISetup_DisableSPI(SPI_SPI2);
+  IEC1bits.SPI2RXIE = 0; // disable interrupts in SPI
+  IPC7bits.SPI2IP = 6; // high priority
+  SPISetup_BasicConfig(SPI_SPI2);
+  SPISetup_SetFollower(SPI_SPI2);
+  SPISetup_SetBitTime(SPI_SPI2, 10000); // max sample time
+  SPISetup_MapSDOutput(SPI_SPI2, SPI_RPB5);  // RB5 SDO
+  SPISetup_MapSDInput(SPI_SPI2, SPI_RPA4); // RA4 SDI
+  SPISetup_MapSSInput(SPI_SPI2, SPI_RPA3);  // rpa3 SS
+  SPISetup_SetClockIdleState(SPI_SPI2, SPI_CLK_HI);  // ckp = 1
+  SPISetup_SetActiveEdge(SPI_SPI2, SPI_SECOND_EDGE); // cke = 0
+  SPISetEnhancedBuffer(SPI_SPI2, false);
+  SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);  // 16 bit transfer
+  SPISetup_EnableSPI(SPI_SPI2);
+  SPI2STATbits.SPIROV = 0;
+  IFS1bits.SPI2RXIF = 0; // clear interrupts
+  IEC1bits.SPI2RXIE = 1;  // enable interrupts
   
   Code = 0;
   TapeSenseL = InitReading;
   TapeSenseM = InitReading;
   TapeSenseR = InitReading;
+  TapeSenseBR = InitReading;
+  TapeSenseBL = InitReading;
   __builtin_enable_interrupts();
   MyPriority = Priority;
   ThisEvent.EventType = ES_INIT;
@@ -187,7 +196,6 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
   ES_Event_t ReturnEvent;
   ReturnEvent.EventType = ES_NO_EVENT; // assume no errors
   if (ThisEvent.EventType == ES_TIMEOUT && ThisEvent.EventParam == FOLLOWER_TIMER) {
-      //DB_printf("Beacon Frequency: %d\n", BeaconFreq);
       PrintCode(Code);
       BeaconTimeout();
       UpdateBeacon();
@@ -200,11 +208,11 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
  ***************************************************************************/
 
  /*------------------------------- ISRs -------------------------------*/
-void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void) {
-    if (SPI1STATbits.SPIROV == 1) {SPI1STATbits.SPIROV = 0;}  // clear overflow flag
-    QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
-    SPI1BUF = Code;
-    IFS1bits.SPI1RXIF = 0;  // clear flag 
+void __ISR(_SPI_2_VECTOR, IPL6SOFT) SetDetection(void) {
+    if (SPI2STATbits.SPIROV == 1) {SPI2STATbits.SPIROV = 0;}  // clear overflow flag
+    QueryByte = (uint8_t)SPI2BUF;  // read buf to clear it
+    SPI2BUF = Code;
+    IFS1bits.SPI2RXIF = 0;  // clear flag 
 }
 
 void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) Beacons(void) {
@@ -253,6 +261,18 @@ void __ISR(_TIMER_2_VECTOR, IPL4SOFT) Tapes(void) {
   }
   if (TapeSenseR <= TapeThreshold) {
     Code &= ~TAPE_RIGHT_BITMASK;
+  }
+  if (TapeSenseBR > TapeThreshold) { // back right tape detected
+    Code |= TAPE_BACKRIGHT_BITMASK;
+  }
+  if (TapeSenseM <= TapeThreshold) {
+    Code &= ~TAPE_BACKRIGHT_BITMASK;
+  }
+  if (TapeSenseBL > TapeThreshold) { // back left tape detected
+    Code |= TAPE_BACKLEFT_BITMASK;
+  }
+  if (TapeSenseBL <= TapeThreshold) {
+    Code &= ~TAPE_BACKLEFT_BITMASK;
   }
 }
 
@@ -318,6 +338,8 @@ void UpdateTapeVals(void){
   TapeSenseL = ADC_Results[0];
   TapeSenseM = ADC_Results[1];
   TapeSenseR = ADC_Results[2];
+  TapeSenseBL = ADC_Results[3];
+  TapeSenseBR = ADC_Results[4];
 }
 /*------------------------------- Print Helpers -------------------------------*/
 void PrintCode(uint8_t code)
@@ -350,6 +372,14 @@ void PrintCode(uint8_t code)
     if (code & TAPE_RIGHT_BITMASK)
     {
         DB_printf("Right Tape Detected\n");
+   }
+   if (code & TAPE_BACKRIGHT_BITMASK)
+    {
+        DB_printf("Back Right Tape Detected\n");
+    }
+    if (code & TAPE_BACKLEFT_BITMASK)
+    {
+        DB_printf("Back Left Tape Detected\n");
     }
 }
 /*------------------------------ End of file ------------------------------*/
