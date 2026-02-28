@@ -65,7 +65,7 @@ void BeaconTimeout(void);
 // with the introduction of Gen2, we need a module level Priority variable
 static uint8_t MyPriority;
 static volatile uint16_t Code;  // code of bits that will be sent to leader. 0 indicates not detected, 1 indicates detected
-static uint8_t QueryByte;  // junk value for reading leader query, need somewhere to store it
+static uint16_t QueryByte;  // junk value for reading leader query, need somewhere to store it
 
 // Beacon
 static volatile uint16_t CaptureTime;
@@ -211,7 +211,7 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
  /*------------------------------- ISRs -------------------------------*/
 void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void) {
     if (SPI1STATbits.SPIROV == 1) {SPI1STATbits.SPIROV = 0;}  // clear overflow flag
-    QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
+    QueryByte = (uint16_t)SPI1BUF;  // read buf to clear it
     SPI1BUF = Code;
     IFS1bits.SPI1RXIF = 0;  // clear flag 
 }
