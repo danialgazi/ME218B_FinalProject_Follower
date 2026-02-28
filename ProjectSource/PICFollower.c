@@ -105,7 +105,7 @@ bool InitPICFollowerService(uint8_t Priority)
   ANSELBbits.ANSB2 = 1; 
   ANSELBbits.ANSB3 = 1;
   ANSELBbits.ANSB12 = 1;
-  ANSELBbits.ANSA3 = 0;  // ra3 ss as digital
+  //ANSELBbits.ANSA3 = 0;  // ra3 ss as digital
   ANSELBbits.ANSB15 = 0; // rb15 clock digital
   ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI | BIT5HI | BIT12HI);
 
@@ -147,23 +147,23 @@ bool InitPICFollowerService(uint8_t Priority)
   T3CONbits.ON = 1;     // Start Timer 3
 
   // init spi 
-  SPISetup_DisableSPI(SPI_SPI2);
-  IEC1bits.SPI2RXIE = 0; // disable interrupts in SPI
-  IPC7bits.SPI2IP = 6; // high priority
-  SPISetup_BasicConfig(SPI_SPI2);
-  SPISetup_SetFollower(SPI_SPI2);
-  SPISetup_SetBitTime(SPI_SPI2, 10000); // max sample time
-  SPISetup_MapSDOutput(SPI_SPI2, SPI_RPB5);  // RB5 SDO
-  SPISetup_MapSDInput(SPI_SPI2, SPI_RPA4); // RA4 SDI
-  SPISetup_MapSSInput(SPI_SPI2, SPI_RPA3);  // rpa3 SS
-  SPISetup_SetClockIdleState(SPI_SPI2, SPI_CLK_HI);  // ckp = 1
-  SPISetup_SetActiveEdge(SPI_SPI2, SPI_SECOND_EDGE); // cke = 0
-  SPISetEnhancedBuffer(SPI_SPI2, false);
-  SPISetup_SetXferWidth(SPI_SPI2, SPI_16BIT);  // 16 bit transfer
-  SPISetup_EnableSPI(SPI_SPI2);
-  SPI2STATbits.SPIROV = 0;
-  IFS1bits.SPI2RXIF = 0; // clear interrupts
-  IEC1bits.SPI2RXIE = 1;  // enable interrupts
+  SPISetup_DisableSPI(SPI_SPI1);
+  IEC1bits.SPI1RXIE = 0; // disable interrupts in SPI
+  IPC7bits.SPI1IP = 6; // high priority
+  SPISetup_BasicConfig(SPI_SPI1);
+  SPISetup_SetFollower(SPI_SPI1);
+  SPISetup_SetBitTime(SPI_SPI1, 10000); // max sample time
+  SPISetup_MapSDOutput(SPI_SPI1, SPI_RPB5);  // RB5 SDO
+  SPISetup_MapSDInput(SPI_SPI1, SPI_RPB8); // RA4 SDI
+  SPISetup_MapSSInput(SPI_SPI1, SPI_RPB3);  // rpa3 SS
+  SPISetup_SetClockIdleState(SPI_SPI1, SPI_CLK_HI);  // ckp = 1
+  SPISetup_SetActiveEdge(SPI_SPI1, SPI_SECOND_EDGE); // cke = 0
+  SPISetEnhancedBuffer(SPI_SPI1, false);
+  SPISetup_SetXferWidth(SPI_SPI1, SPI_16BIT);  // 16 bit transfer
+  SPISetup_EnableSPI(SPI_SPI1);
+  SPI1STATbits.SPIROV = 0;
+  IFS1bits.SPI1RXIF = 0; // clear interrupts
+  IEC1bits.SPI1RXIE = 1;  // enable interrupts
   
   Code = 0;
   TapeSenseL = InitReading;
@@ -208,11 +208,11 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
  ***************************************************************************/
 
  /*------------------------------- ISRs -------------------------------*/
-void __ISR(_SPI_2_VECTOR, IPL6SOFT) SetDetection(void) {
-    if (SPI2STATbits.SPIROV == 1) {SPI2STATbits.SPIROV = 0;}  // clear overflow flag
-    QueryByte = (uint8_t)SPI2BUF;  // read buf to clear it
-    SPI2BUF = Code;
-    IFS1bits.SPI2RXIF = 0;  // clear flag 
+void __ISR(_SPI_1_VECTOR, IPL6SOFT) SetDetection(void) {
+    if (SPI1STATbits.SPIROV == 1) {SPI1STATbits.SPIROV = 0;}  // clear overflow flag
+    QueryByte = (uint8_t)SPI1BUF;  // read buf to clear it
+    SPI1BUF = Code;
+    IFS1bits.SPI1RXIF = 0;  // clear flag 
 }
 
 void __ISR(_INPUT_CAPTURE_1_VECTOR, IPL5SOFT) Beacons(void) {
@@ -342,7 +342,7 @@ void UpdateTapeVals(void){
   TapeSenseBR = ADC_Results[4];
 }
 /*------------------------------- Print Helpers -------------------------------*/
-void PrintCode(uint8_t code)
+void PrintCode(uint16_t code)
 {
     DB_printf("Code: %d ", code);
     if (code & G_BEACON_BITMASK)
