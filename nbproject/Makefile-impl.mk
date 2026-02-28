@@ -24,7 +24,7 @@ CLEAN_SUBPROJECTS=${CLEAN_SUBPROJECTS_${SUBPROJECTS}}
 
 
 # Project Name
-PROJECTNAME=FollowerPIC
+PROJECTNAME=Follower
 
 # Active Configuration
 DEFAULTCONF=default

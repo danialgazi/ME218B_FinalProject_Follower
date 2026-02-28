@@ -100,13 +100,14 @@ bool InitPICFollowerService(uint8_t Priority)
   TRISBbits.TRISB2 = 1; // tape right
   TRISBbits.TRISB3 = 1; // tape back left
   TRISBbits.TRISB12 = 1; // tape back right
+  TRISBbits.TRISB4 = 1; // tape back right
   ANSELAbits.ANSA0 = 1;
   ANSELAbits.ANSA1 = 1;
   ANSELBbits.ANSB2 = 1; 
   ANSELBbits.ANSB3 = 1;
   ANSELBbits.ANSB12 = 1;
-  //ANSELBbits.ANSA3 = 0;  // ra3 ss as digital
-  ANSELBbits.ANSB15 = 0; // rb15 clock digital
+  //ANSELBbits.ANSB4 = 0;  // rB4 ss as digital
+  ANSELBbits.ANSB14 = 0; // rb14 clock digital
   ADC_ConfigAutoScan(BIT0HI | BIT1HI | BIT4HI | BIT5HI | BIT12HI);
 
   // init input capture 1 for beacons
@@ -155,7 +156,7 @@ bool InitPICFollowerService(uint8_t Priority)
   SPISetup_SetBitTime(SPI_SPI1, 10000); // max sample time
   SPISetup_MapSDOutput(SPI_SPI1, SPI_RPB5);  // RB5 SDO
   SPISetup_MapSDInput(SPI_SPI1, SPI_RPB8); // RA4 SDI
-  SPISetup_MapSSInput(SPI_SPI1, SPI_RPB3);  // rpa3 SS
+  SPISetup_MapSSInput(SPI_SPI1, SPI_RPB4);  // rpa3 SS
   SPISetup_SetClockIdleState(SPI_SPI1, SPI_CLK_HI);  // ckp = 1
   SPISetup_SetActiveEdge(SPI_SPI1, SPI_SECOND_EDGE); // cke = 0
   SPISetEnhancedBuffer(SPI_SPI1, false);
