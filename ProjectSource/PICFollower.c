@@ -200,6 +200,8 @@ ES_Event_t RunPICFollowerService(ES_Event_t ThisEvent)
       PrintCode(Code);
       BeaconTimeout();
       UpdateBeacon();
+  
+      
       ES_Timer_InitTimer(FOLLOWER_TIMER, 500);
   }
   return ReturnEvent;
