@@ -57,11 +57,11 @@
 // These are the definitions for Service 1
 #if NUM_SERVICES > 1
 // the header file with the public function prototypes
-#define SERV_1_HEADER "MotorService.h"
+#define SERV_1_HEADER "TapeSenseDebugService.h"
 // the name of the Init function
-#define SERV_1_INIT InitMotorPWMServiceFSM
+#define SERV_1_INIT InitTapeSenseDebugService
 // the name of the run function
-#define SERV_1_RUN RunMotorPWMServiceFSM
+#define SERV_1_RUN RunTapeSenseDebugService
 // How big should this services Queue be?
 #define SERV_1_QUEUE_SIZE 3
 #endif
@@ -339,7 +339,7 @@ typedef enum
 #define TIMER4_RESP_FUNC TIMER_UNUSED 
 #define TIMER5_RESP_FUNC TIMER_UNUSED  
 #define TIMER6_RESP_FUNC TIMER_UNUSED
-#define TIMER7_RESP_FUNC TIMER_UNUSED
+#define TIMER7_RESP_FUNC PostTapeSenseDebugService
 #define TIMER8_RESP_FUNC TIMER_UNUSED
 #define TIMER9_RESP_FUNC TIMER_UNUSED
 #define TIMER10_RESP_FUNC TIMER_UNUSED
@@ -357,6 +357,6 @@ typedef enum
 // These symbolic names should be changed to be relevant to your application
 
 #define FOLLOWER_TIMER 1
-
+#define TAPE_DBG_TIMER  7   // pick an unused timer number
 
 #endif /* ES_CONFIGURE_H */
