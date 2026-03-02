@@ -81,7 +81,7 @@ static volatile uint32_t TapeSenseL;
 static volatile uint32_t TapeSenseR;
 static volatile uint32_t TapeSenseBL;
 static volatile uint32_t TapeSenseBR;
-static uint32_t TapeThreshold = 800;  // val to start with
+static uint32_t TapeThreshold = 40;  // val to start with
 static volatile uint32_t InitReading = 0;  // starting tape val of 0
 static uint32_t ADC_Results[5];  // array of tape sensor results
 /*------------------------------ Module Code ------------------------------*/
@@ -305,7 +305,7 @@ void UpdateBeacon(void) {
   }
 
   if (closest <= DEADBAND) {
-    uint8_t LocalCode = Code;
+    uint16_t LocalCode = Code;
     LocalCode &= ~(G_BEACON_BITMASK | B_BEACON_BITMASK | L_BEACON_BITMASK | R_BEACON_BITMASK);
     LocalCode |= MaskToUse;
     Code = LocalCode;
@@ -318,7 +318,7 @@ void BeaconTimeout(void) {
   uint32_t ticksSince = curTime - NewCaptureTime;
   if (NewCaptureTime != 0 && ticksSince > TIMEOUT_TICKS) { // if the difference between current time and the last capture is large enough, beacon gone
     BeaconFreq = 0;
-    uint8_t code = Code;
+    uint16_t code = Code;
     code &= ~(G_BEACON_BITMASK | B_BEACON_BITMASK | L_BEACON_BITMASK | R_BEACON_BITMASK);
     Code = code;
   }
