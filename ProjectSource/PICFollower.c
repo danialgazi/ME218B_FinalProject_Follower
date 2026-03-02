@@ -268,7 +268,7 @@ void __ISR(_TIMER_2_VECTOR, IPL4SOFT) Tapes(void) {
   if (TapeSenseBR > TapeThreshold) { // back right tape detected
     Code |= TAPE_BACKRIGHT_BITMASK;
   }
-  if (TapeSenseM <= TapeThreshold) {
+  if (TapeSenseBR <= TapeThreshold) {
     Code &= ~TAPE_BACKRIGHT_BITMASK;
   }
   if (TapeSenseBL > TapeThreshold) { // back left tape detected
